@@ -42,7 +42,13 @@ Le serveur MCP est **expérimental**. Il tourne dans le simulateur (Settings > S
   (`sim_control` action `show_tab`, tab `Tables`).
 - `list_curve_channels`, `read_curves` : historique des courbes (toutes les 10 ms, 10 minutes, enregistré même
   onglet caché).
+- `pseudocode` : décompilation d'une fonction (pseudocode C structuré comme l'onglet Pseudocode) à partir d'une adresse ou d'un label ; chaque ligne a son adresse et un niveau de confiance (H, M, B) ; `with_asm` ajoute l'assembleur, `exact_start` prend l'adresse comme début de fonction (sinon début = label le plus proche ou deviné, voir `start_note`). Les sauts indirects et octets non décodés sont signalés, jamais devinés. À croiser avec `disassemble` pour les lignes de confiance B.
 - `disassemble`, `list_controls`, `dyno_status`, `read_gal` (équations du PLCC), `read_sensors`, `list_breakpoints`.
+- `ecutool_state` : état de la fenêtre MS41 ECU Tool (ouverte, port connecté, occupée, onglet, progression, identification lue, données live, codes défaut, dernières lignes du journal) et **boutons dessinés** sur l'onglet actif avec leur état actif/grisé.
+- `flash_state` : puce flash 28F200 telle que le CPU la voit par ses broches : mode, registre d'état décodé (SR7-SR3), opération en cours avec temps restant, broche WE# connectée ou relevée, VPP (P2.6), registres de largeur du bus (SYSCON, BUSCON1, ADDRSEL1), signaux du dernier cycle externe (adresse, RD#/WR#, BHE#, sorties du GAL), compteurs.
+- `chip_state` : RAM 6264 (CE1#, CE2, OE#, WE#, cycles, écritures perdues), contrôleur CAN (adresse, CS#, RD#, WR#, RESET#, MOD, registres du débit, accès ignorés) et EEPROM 24C04 (automate I²C, occupée pendant tWR de 5 ms, tampon de page inscrit au STOP, WP, A1/A2, compteurs). `chip` = ram, can ou eeprom (vide = tous).
+- `satellite_state` : satellite ST9030CC6 (U3) : entrées (bits de 0x103 octet 1 : bit 0 pressostat au repos 1, bit 1 demande de clim, bit 2 EWS2), octets analogiques de 0x108 (b0 NTC = 51 × V, b1 FF, b2 cliquetis brut AIN4, b3 pression de clim, b4 statut), identité « 6577205203 », 24 octets de diagnostic d'étage (bits 0-4 étage, bits 5-7 type de défaut) et carte des six HIP0082.
+- `kline_log` : trames vues sur la ligne K (outil → ECU et ECU → outil), temps simulé en ms, hexa, octet de statut des réponses ; `since_id` pour ne lire que les nouvelles, `clear`.
 
 **Pilotage** (si autorisé) :
 - `set_control` : n'importe quel curseur, case ou bouton du panneau Moteur virtuel (voir `list_controls`) :
@@ -60,11 +66,37 @@ Le serveur MCP est **expérimental**. Il tourne dans le simulateur (Settings > S
 - `dyno` : banc de puissance : `hold` (rpm), `sweep` (paliers : start, end, step), `pull` (tir), `stop` ;
   résultats avec `dyno_status`.
 - `breakpoint` : points d'arrêt de code ou mémoire.
+- `flash_setting` : `we_connected` (broche WE# de la flash reliée au WR# du CPU, vrai par défaut ; faux = patte relevée : plus aucune commande ni donnée n'atteint la flash, le calculateur ne peut ni la programmer ni l'effacer, MS41 ECU Tool voit l'échec après le délai du calculateur) et `real_timing` (durées réelles : mot 8 µs, blocs 0,3 s ou 0,6 s ; faux = instantané). Attention : avec les durées réelles, une écriture complète par la K-line se compte en minutes de temps simulé ; l'exécution doit tourner.
+- `satellite_setting` : `ac_request`, `ac_pressure_switch_tripped`, `ews2`, `ac_sensor_connected` (faux = valeurs du banc : octet de pression 0x26, statut 0), `ac_pressure_bar`, `enabled` ; `stage` (0-23) avec `fault` (0-7) injecte un défaut sur un étage.
+- `chip_setting` : interrupteurs de câblage. ram : `we_connected`, `oe_connected`, `ce2_high` ; can : `rd_connected`, `wr_connected`, `reset_held` ; eeprom : `wp`, `a1`, `a2`, `real_timing`. Une EEPROM écrite ne répond plus pendant 5 ms (sans acquittement) et la page n'est inscrite qu'au STOP ; le débit CAN vient de BL1/BRP (500 kbit/s attendu, sinon plus d'acquittement).
+- `ecutool_open` : ouvre MS41 ECU Tool branché sur la ligne K virtuelle (comme le menu Outils). L'exécution doit tourner
+  (`sim_control` `run`) pour que le calculateur réponde.
+- `ecutool_click` : appuie comme à la souris sur un bouton (`button` : libellé donné par `ecutool_state`, ex.
+  `Identification`, `Read DTCs`, `Clear DTCs`, `Play`, `Stop`, `OK`) ou change d'onglet (`tab`). Bouton grisé ou fenêtre
+  modale : refus. Le sélecteur de fichier n'est jamais affiché : `file` donne le fichier à un bouton qui en demande un
+  (écriture flash, conversion) ou, pour un bouton qui enregistre (lecture partielle ou complète, dump), le fichier cible
+  ou un **dossier** (existant, finissant par `/` ou sans extension ; le nom proposé par l'outil est utilisé). À donner
+  dès le clic : sans `file`, un bouton d'enregistrement fait son travail (ex. 46 s de lecture) puis annule
+  l'enregistrement (`needs_file`). La réponse liste `dialogs` (type, texte, nom proposé, fichier, statut, et pour un
+  enregistrement `exists` et `bytes`). `wait_ms` attend la fin de l'opération (sinon scruter `ecutool_state`). Pendant une lecture ou écriture
+  flash, les onglets sont verrouillés.
+- `kline_send` : envoie une trame par le port de l'outil et rend la réponse (`tx`, `rx`, `status`, `status_name`, `data`,
+  `checksum_ok`). `mode` auto (défaut) : `hex` = octet de commande + données, l'outil ajoute `12`, la longueur et le XOR
+  (identification = `00`) ; `mode` full : trame complète envoyée telle quelle. Un seul essai (`attempts` 1 à 3). Refusé si
+  les données live tournent ou si l'outil est occupé : cliquer `Stop` d'abord. Ouvre l'outil au besoin.
 - `export_curves` : tout l'historique des courbes en CSV (dossier `logs` du simulateur).
 - `save_firmware` : enregistre le binaire modifié à côté de l'original (`_modifie`), au format du fichier chargé ;
   jamais d'écrasement ; refuse si rien n'est modifié (sauf `force`).
 
 ## Recettes
+
+**Interroger le calculateur par MS41 ECU Tool**
+1. `sim_control` `run`, puis `ecutool_open`.
+2. Soit `ecutool_click` `Identification` (`wait_ms` 20000) puis `ecutool_state` pour lire l'identification ; soit
+   `kline_send` `00` pour une trame brute. `kline_log` montre tout l'échange, y compris celui de l'outil.
+3. Pour enregistrer une lecture : `ecutool_click` onglet `Dump`, puis bouton `Partial read` avec `file` = dossier,
+   `wait_ms` 120000 ; `dialogs[0].file` donne le fichier écrit.
+4. Pour une trame inconnue, rester en `mode` auto et regarder `status_name` (OKAY, BUSY, REJECTED, PARAMETER...).
 
 **Démarrer le moteur et le laisser chauffer**
 1. `sim_control` `run` (si `running` est faux).

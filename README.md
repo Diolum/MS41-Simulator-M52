@@ -1,4 +1,4 @@
-# MS41 Simulator 1.0.3
+# MS41 Simulator 1.0.4
 
 Simulateur du calculateur moteur **BMW MS41** (moteurs M52 et S52, processeur Siemens SAB 80C166W à 12 MHz).
 Il exécute le **vrai firmware** lu dans un calculateur, instruction par instruction, avec les puces de la carte
@@ -183,7 +183,8 @@ l'utilisateur charge.
 - Menu **Mode Interface** : *extra simple* (moteur virtuel, courbes, chronogrammes, K-line seulement : pour jouer avec
   le moteur), *simple* (sans désassemblage, pseudocode ni graphe), *normal* (sans pseudocode ni graphe) ou *avancé*
   (logiciel complet).
-- Les réglages (fenêtres, thème sombre ou clair, son, manette, capteurs) sont gardés d'un lancement à l'autre.
+- **Langue** : *Settings > Langue* propose **Français** ou **English** (toute l'interface) ; le choix est pris en compte au prochain lancement.
+- Les réglages (fenêtres, thème sombre ou clair, son, manette, capteurs, langue) sont gardés d'un lancement à l'autre.
 - Les cartographies européennes (MS41.0) et américaines (MS41.1 / MS41.2, avec air secondaire) sont acceptées.
 - Limites connues : voir le chapitre *Limites actuelles* du guide.
 

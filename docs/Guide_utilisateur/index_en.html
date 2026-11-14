@@ -69,7 +69,7 @@
 <div class="cadre">
 <nav>
   <div class="titre">MS41 Simulator</div>
-  <div class="version">User guide – version 1.0.3</div>
+  <div class="version">User guide – version 1.0.4</div>
   <a href="#presentation">Overview</a>
   <a href="#rapide">Quick start</a>
   <a href="#emploi">How to use each tab</a>
@@ -501,12 +501,22 @@ instruction by instruction.</p>
 <p>The program and calibration memory: 256 KB in 16-bit words, boot block at the bottom (blocks of 16, 8, 8,
 96 and 128 KB).</p>
 <ul>
-  <li><b>Emulated</b>: contents in the chip's order, command interface (read, status register, identifiers,
-      word programming, block erase), programming voltage <b>VPP commanded by P2.6</b> (without it, the
-      programming fails). The chip's A13 line is recomputed by the PLCC decoder: CPU address = chip address
-      XOR 0x4000 (<i>Chip</i> and <i>CPU</i> columns of the view).</li>
-  <li><b>Not emulated</b>: programming and erase times (instantaneous), endurance. Package and pin numbers
-      not surveyed on the board (signals only).</li>
+  <li><b>Emulated at the pin level</b>: the CPU only talks to the chip through the external bus. It puts the address
+      on AD0-AD15 (latches U18/U19, captured by ALE) and P4 (A16, A17), drives RD# or WR#, the PLCC decoder derives CE#;
+      the bus width (8 or 16 bits) is read from the <b>SYSCON</b>, <b>BUSCON1</b> and <b>ADDRSEL1</b> registers. The view
+      shows these signals and the registers as of the last cycle.</li>
+  <li><b>Full Intel protocol</b>: array read, status register SR7-SR3, clear errors, identifiers (0x0089 / 0x2275),
+      word program (command then data), block erase (command then confirm), erase suspend and resume, invalid
+      sequence (SR4 and SR5). During an operation every read returns the status register (SR7 = 0): the firmware
+      polls it as on the car. Typical times for the 28F200BX family: word 8 µs, 16, 8 and 8 KB blocks 0.3 s, 96 and
+      128 KB blocks 0.6 s; the <i>Real programming and erase times</i> box makes them instantaneous when unticked.
+      Programming voltage <b>VPP commanded by P2.6</b> (without it: SR3 and error). The chip's A13 line is recomputed
+      by the PLCC decoder: CPU address = chip address XOR 0x4000 (<i>Chip</i> and <i>CPU</i> columns of the view).</li>
+  <li><b>WE# pin</b>: wired to the CPU's WR# signal, active by default. The <i>WE# pin active</i> box disconnects it
+      (lifted lead): WE# stays at 1, no command or data reaches the flash any more, the ECU can neither program nor
+      erase it (MS41 ECU Tool sees the erase fail); the count of blocked writes shows at the bottom of the view.</li>
+  <li><b>Not emulated</b>: RP# (not surveyed, assumed at Vcc), boot block lock, programming during suspend,
+      endurance. Package and pin numbers not surveyed on the board (signals only).</li>
   <li><b>Program the flash</b>: as on the car, over the K-line with <a href="#ecutool">MS41 ECU Tool</a>, or
       directly in the view (double-click, <i>Load…</i>). <i>File &gt; Save the modified binary…</i> recovers the
       result in a file.</li>
@@ -574,7 +584,12 @@ immobilizer and monitors the output stages.</p>
   <li><b>Emulated as a black box</b>, from the messages the firmware expects (its own program was not read):
       synchronization and configuration, air temperature (message 0x108), knock (gain received in 0x101, cylinder
       level returned in 0x102), A/C and compressor relay, EWS messages 0x109, diagnostics of the 24 output
-      stages (always without fault).</li>
+      stages. The bytes follow the survey made on a bare ECU: digital inputs (pressure switch idle at 1, A/C request,
+      EWS2), temperature on the analog input AIN6, raw knock level on AIN4, ASCII identity of the satellite
+      (message 0x10A). Faults can be injected on each stage.</li>
+  <li><b>Hardware &gt; Satellite U3 view</b>: pins and inputs live, boxes for the A/C request, the pressure switch,
+      EWS2, the pressure sensor and the presence of the satellite, fault injection on any of the 24 stages. The annex
+      chips (U13 / U14 input buffers, U25 knock, U24 cam sensor) are described there.</li>
   <li><b>Where to see it</b>: cards of the <a href="#capteurs">Sensors</a> tab (air temperature, knock, A/C),
       <a href="#cliquetis">Knock</a>, <a href="#ews">EWS</a> tab; simulated fault "ST9 satellite unplugged" (code 100).</li>
 </ul>
@@ -1179,11 +1194,11 @@ the assistant can only read. Each driving action is noted in the <i>Log</i>.</p>
   <li><b>Reading</b>: <code>sim_status</code> (loaded file: name, format, part number, software index, program
       fingerprint, flash modified; definition and labels; execution), <code>engine_state</code> and <code>engine_panel</code>
       (virtual engine, all the panel values including the active faults), <code>cpu_state</code> (PC and current
-      function, registers), <code>bus_activity</code> (addresses read and written for a moment, with the accessing
+      function, registers), <code>pseudocode</code> (decompiles a function: structured pseudocode with a confidence level per line), <code>bus_activity</code> (addresses read and written for a moment, with the accessing
       instruction), <code>read_memory</code>, <code>list_tables</code> / <code>read_table</code> (values, read cells, exact
       firmware position), <code>list_curve_channels</code> / <code>read_curves</code>, <code>disassemble</code>,
       <code>list_controls</code>, <code>dyno_status</code>, <code>read_gal</code>, <code>read_sensors</code>,
-      <code>list_breakpoints</code>.</li>
+      <code>list_breakpoints</code>, <code>ecutool_state</code> (MS41 ECU Tool state: identification read, live data, fault codes, available buttons), <code>kline_log</code> (frames seen on the K-line). <code>chip_state</code> (RAM, CAN and EEPROM as seen on their pins: signals, counters, switches; settings: <code>chip_setting</code>). <code>satellite_state</code> and <code>satellite_setting</code> (satellite: inputs, bytes sent, faults on the 24 stages). <code>flash_state</code> (28F200 flash: mode, status register, operation in progress, WE# pin, signals of the last bus cycle).</li>
   <li><b>Driving</b>: <code>set_control</code> (all the sliders, boxes and buttons of the Virtual engine panel: throttle,
       temperatures, battery…, <b>simulated faults</b>, induced knock, Start, starter held… ; the interface
       follows), <code>engine_setting</code> (engine mode, octane, simulated engine, automatic start),
@@ -1194,7 +1209,7 @@ the assistant can only read. Each driving action is noted in the <i>Log</i>.</p>
       pulses), <code>dyno</code> (dyno: holding RPM, sweep, pull, stop), <code>breakpoint</code>,
       <code>export_curves</code> (the whole curves history in CSV in the <code>logs</code> folder),
       <code>save_firmware</code> (modified binary saved next to the original, original name + <code>_modifie</code>,
-      never an overwrite).</li>
+      never an overwrite), <code>ecutool_open</code> / <code>ecutool_click</code> (opens MS41 ECU Tool and presses its buttons or tabs like a mouse click; <code>file</code> gives the file to a button that asks for one, or the file / folder where a button saves; the file dialog is never shown) and <code>kline_send</code> (sends a frame on the K-line and returns the answer: status, data, checksum); <code>flash_setting</code> (WE# pin connected or lifted, real or instant durations).</li>
   <li><b>Claude skill</b>: <code>docs/claude/ms41-simulator/SKILL.md</code> explains to Claude how to use
       the simulator (tools, startup, faults, dyno, precautions); to be added to Claude's skills.</li>
   <li><b>Claude Code</b>: <code>claude mcp add --transport http ms41-simulator http://127.0.0.1:41041/mcp</code>

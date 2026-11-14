@@ -69,7 +69,7 @@
 <div class="cadre">
 <nav>
   <div class="titre">MS41 Simulator</div>
-  <div class="version">Guide utilisateur – version 1.0.3</div>
+  <div class="version">Guide utilisateur – version 1.0.4</div>
   <a href="#presentation">Présentation</a>
   <a href="#rapide">Démarrage rapide</a>
   <a href="#emploi">Mode d'emploi par onglet</a>
@@ -502,12 +502,24 @@ instruction par instruction.</p>
 <p>La mémoire du programme et de la calibration : 256 Ko en mots de 16 bits, bloc de démarrage en bas (blocs de 16, 8, 8,
 96 et 128 Ko).</p>
 <ul>
-  <li><b>Émulé</b> : contenu dans l'ordre de la puce, interface de commande (lecture, registre d'état, identifiants,
-      programmation de mots, effacement par bloc), tension de programmation <b>VPP commandée par P2.6</b> (sans elle, la
-      programmation échoue). La ligne A13 de la puce est recalculée par le décodeur PLCC : adresse CPU = adresse puce
-      XOR 0x4000 (colonnes <i>Puce</i> et <i>CPU</i> de la vue).</li>
-  <li><b>Pas émulé</b> : durées de programmation et d'effacement (instantanées), endurance. Boîtier et numéros de broche
-      non relevés sur la carte (signaux seulement).</li>
+  <li><b>Émulé au niveau des broches</b> : le CPU ne parle à la puce que par le bus externe. Il met l'adresse sur
+      AD0-AD15 (verrous U18/U19, capturés par ALE) et P4 (A16, A17), active RD# ou WR#, le décodeur PLCC en tire CE# ; la
+      largeur du bus (8 ou 16 bits) est lue dans les registres <b>SYSCON</b>, <b>BUSCON1</b> et <b>ADDRSEL1</b>. La vue
+      montre ces signaux et l'état des registres au dernier cycle.</li>
+  <li><b>Protocole Intel complet</b> : lecture de la matrice, registre d'état SR7-SR3, effacement des erreurs, identifiants
+      (0x0089 / 0x2275), programmation de mot (commande puis donnée), effacement de bloc (commande puis confirmation),
+      suspension et reprise de l'effacement, séquence invalide (SR4 et SR5). Pendant une opération, toute lecture rend le
+      registre d'état (SR7 = 0) : le firmware l'interroge comme sur la voiture. Durées typiques de la famille 28F200BX :
+      mot 8 µs, blocs de 16, 8 et 8 Ko 0,3 s, blocs de 96 et 128 Ko 0,6 s ; la case <i>Durées réelles…</i> les rend
+      instantanées si on la décoche. Tension de programmation <b>VPP commandée par P2.6</b> (sans elle : SR3 et erreur).
+      La ligne A13 de la puce est recalculée par le décodeur PLCC : adresse CPU = adresse puce XOR 0x4000 (colonnes
+      <i>Puce</i> et <i>CPU</i> de la vue).</li>
+  <li><b>Broche WE#</b> : reliée au signal WR# du CPU, active par défaut. La case <i>Broche WE# active</i> la
+      déconnecte (patte relevée) : WE# reste à 1, plus aucune commande ni donnée n'atteint la flash, le calculateur
+      ne peut plus ni la programmer ni l'effacer (MS41 ECU Tool voit l'échec de l'effacement) ; le compteur
+      d'écritures bloquées s'affiche en bas de la vue.</li>
+  <li><b>Pas émulé</b> : RP# (non relevée, supposée à Vcc), verrouillage du bloc de démarrage, programmation pendant la
+      suspension, endurance. Boîtier et numéros de broche non relevés sur la carte (signaux seulement).</li>
   <li><b>Programmer la flash</b> : comme sur la voiture, par la K-line avec <a href="#ecutool">MS41 ECU Tool</a>, ou
       directement dans la vue (double-clic, <i>Charger…</i>). <i>Fichier &gt; Enregistrer le binaire modifié…</i> récupère le
       résultat dans un fichier.</li>
@@ -574,8 +586,13 @@ EWS et surveille les étages de sortie.</p>
 <ul>
   <li><b>Émulé en boîte noire</b>, d'après les messages que le firmware attend (son propre programme n'a pas été lu) :
       synchronisation et configuration, température d'air (message 0x108), cliquetis (gain reçu dans 0x101, niveau du
-      cylindre renvoyé dans 0x102), clim et relais du compresseur, messages EWS 0x109, diagnostic des 24 étages de sortie
-      (toujours sans défaut).</li>
+      cylindre renvoyé dans 0x102), clim et relais du compresseur, messages EWS 0x109, diagnostic des 24 étages de sortie.
+      Les octets suivent le relevé fait sur un calculateur seul : entrées numériques (pressostat au repos à 1, demande de clim,
+      EWS2), température sur l'entrée analogique AIN6, niveau de cliquetis brut sur AIN4, identité ASCII du satellite
+      (message 0x10A). Défauts injectables sur chaque étage.</li>
+  <li><b>Vue Matériel &gt; Satellite U3</b> : broches et entrées en direct, cases pour la demande de clim, le pressostat,
+      EWS2, le capteur de pression et la présence du satellite, injection d'un défaut sur un des 24 étages. Les puces
+      annexes (U13 / U14 tampons d'entrée, U25 cliquetis, U24 arbre à cames) y sont décrites.</li>
   <li><b>Où le voir</b> : fiches de l'onglet <a href="#capteurs">Capteurs</a> (température d'air, cliquetis, clim),
       <a href="#cliquetis">Cliquetis</a>, onglet <a href="#ews">EWS</a> ; panne simulée « Satellite ST9 débranché » (code 100).</li>
 </ul>
@@ -1179,11 +1196,11 @@ l'assistant ne peut plus que lire. Chaque action de pilotage est notée au <i>Jo
   <li><b>Lecture</b> : <code>sim_status</code> (fichier chargé : nom, format, référence, indice logiciel, empreinte du
       programme, flash modifiée ; définition et labels ; exécution), <code>engine_state</code> et <code>engine_panel</code>
       (moteur virtuel, toutes les valeurs du panneau dont les défauts actifs), <code>cpu_state</code> (PC et fonction en
-      cours, registres), <code>bus_activity</code> (adresses lues et écrites pendant un moment, avec l'instruction qui
+      cours, registres), <code>pseudocode</code> (décompilation d'une fonction : pseudocode structuré avec niveau de confiance par ligne), <code>bus_activity</code> (adresses lues et écrites pendant un moment, avec l'instruction qui
       accède), <code>read_memory</code>, <code>list_tables</code> / <code>read_table</code> (valeurs, cellules lues, position
       exacte du firmware), <code>list_curve_channels</code> / <code>read_curves</code>, <code>disassemble</code>,
       <code>list_controls</code>, <code>dyno_status</code>, <code>read_gal</code>, <code>read_sensors</code>,
-      <code>list_breakpoints</code>.</li>
+      <code>list_breakpoints</code>, <code>ecutool_state</code> (état de MS41 ECU Tool : identification lue, données live, codes défaut, boutons disponibles), <code>kline_log</code> (trames vues sur la ligne K). <code>chip_state</code> (RAM, CAN et EEPROM vus par leurs broches : signaux, compteurs, interrupteurs ; réglages : <code>chip_setting</code>). <code>satellite_state</code> et <code>satellite_setting</code> (satellite : entrées, octets envoyés, défauts des 24 étages). <code>flash_state</code> (flash 28F200 : mode, registre d'état, opération en cours, broche WE#, signaux du dernier cycle de bus).</li>
   <li><b>Pilotage</b> : <code>set_control</code> (tous les curseurs, cases et boutons du panneau Moteur virtuel : papillon,
       températures, batterie…, <b>pannes simulées</b>, cliquetis provoqué, Démarrer, démarreur maintenu… ; l'interface
       suit), <code>engine_setting</code> (mode du moteur, octane, moteur simulé, démarrage automatique),
@@ -1194,7 +1211,7 @@ l'assistant ne peut plus que lire. Chaque action de pilotage est notée au <i>Jo
       vitesse), <code>dyno</code> (banc : régime tenu, balayage, tir, arrêt), <code>breakpoint</code>,
       <code>export_curves</code> (tout l'historique des courbes en CSV dans le dossier <code>logs</code>),
       <code>save_firmware</code> (binaire modifié enregistré à côté de l'original, nom d'origine + <code>_modifie</code>,
-      jamais d'écrasement).</li>
+      jamais d'écrasement), <code>ecutool_open</code> / <code>ecutool_click</code> (ouvre MS41 ECU Tool et appuie sur ses boutons ou onglets comme à la souris ; <code>file</code> donne le fichier à un bouton qui en demande un, ou le fichier / dossier où un bouton enregistre ; le sélecteur n'est jamais affiché) et <code>kline_send</code> (envoie une trame sur la ligne K et rend la réponse : statut, données, somme de contrôle) ; <code>flash_setting</code> (broche WE# connectée ou relevée, durées réelles ou instantanées).</li>
   <li><b>Compétence Claude</b> : <code>docs/claude/ms41-simulator/SKILL.md</code> explique à Claude comment se servir
       du simulateur (outils, démarrage, pannes, banc, précautions) ; à ajouter dans les compétences de Claude.</li>
   <li><b>Claude Code</b> : <code>claude mcp add --transport http ms41-simulator http://127.0.0.1:41041/mcp</code>
