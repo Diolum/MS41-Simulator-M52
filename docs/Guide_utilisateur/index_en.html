@@ -69,7 +69,7 @@
 <div class="cadre">
 <nav>
   <div class="titre">MS41 Simulator</div>
-  <div class="version">User guide – version 1.0.4</div>
+  <div class="version">User guide – version 1.0.5</div>
   <a href="#presentation">Overview</a>
   <a href="#rapide">Quick start</a>
   <a href="#emploi">How to use each tab</a>
@@ -561,22 +561,29 @@ ignition: adaptations, fault memory, VANOS rest position…</p>
   <li><b>Emulated</b>: bit-by-bit protocol on <b>P3.3 (SCL)</b> and <b>P3.12 (SDA)</b>, address and block bit, internal
       pointer, byte and page write (16 bytes), current, random and sequential reads, acknowledgements.
       The bottom line gives the state machine's state, the pointer and the counters.</li>
-  <li><b>Not emulated</b>: write time (≈ 5 ms, immediate here), write protection (pins A1, A2 and WP not surveyed).</li>
+  <li><b>Writes as on the real chip</b>: the bytes of a page wait in a buffer and are only written at the STOP; the
+      chip stops answering during the write time (≈ 5 ms); with the WP pin high the write is refused; pins A1 and A2
+      are part of the address. Wiring boxes in the view (WP, A1, A2, real write time).</li>
   <li><b>Contents</b>: blank by default (all FF), or loaded from a file: menu <i>File &gt; Simulated EEPROM</i>
       (see <a href="#contact">Ignition, post-run and EEPROM</a>).</li>
 </ul>
 
 <h3 id="puce-can">CAN controller SAE81C91</h3>
+<figure><img src="images/materiel_can.png" alt="Hardware, view of the SAE81C91 CAN controller"></figure>
 <p>The engine CAN bus controller, wired to the CPU's external bus (window 0xD000-0xD7FF, selected by the PLCC decoder).
 The firmware writes the DME1, DME2 and DME4 frames there and reads those of the automatic transmission there.</p>
 <ul>
   <li><b>Emulated</b>: registers and message buffers as the firmware uses them, transmission every 10 ms,
-      acknowledgement by the other ECUs, error-passive when the ECU is alone, bus-off on a short circuit.</li>
+      acknowledgement by the other ECUs, error-passive when the ECU is alone, bus-off on a short circuit.
+      The chip is driven through its <b>pins</b> (address and data on AD0-AD7, CS#, RD#, WR#) and the bus rate is
+      read from its registers: a rate other than 500 kbit/s is no longer acknowledged. Wiring boxes: RD# and WR#
+      connected, RESET# held low.</li>
   <li><b>Where to see it</b>: <a href="#can">CAN</a> tab (decoded frames, options), <i>CAN</i> region of the
       <a href="#memoire">CPU memory</a> tab.</li>
 </ul>
 
 <h3 id="puce-satellite">ST9 satellite</h3>
+<figure><img src="images/materiel_satellite.png" alt="Hardware, view of the ST9030CC6 satellite: pins, 24 output stages and inputs"></figure>
 <p>The board's second microcontroller, linked to the CPU by the ASC1 serial link. It measures the air temperature, the
 knock sensors and the A/C inputs, commands the compressor relay, relays the messages of the EWS
 immobilizer and monitors the output stages.</p>
@@ -1113,13 +1120,26 @@ turning of the ignition back on.</p>
 
 <h3 id="son">Engine sound (Settings menu)</h3>
 <p>The virtual engine can be heard: the sound is synthesized live from what the engine does, not from a
-recording. At each engine stroke (three per turn, order 1-5-3-6-2-4), the cylinder's puff of gas, the louder
-the stronger the combustion was, passes through a model of the exhaust line: <b>6-2 manifold</b> (six primaries of 32 mm and 0.60 m joined in
-two tubes of 63 mm and 3.5 m, one per bank 1-2-3 / 4-5-6), then the <b>muffler</b>, whose chambers and baffles spread
-each puff and whose wool absorbs the highs: the sound is rounder. A cylinder that does not burn only gives a
-breath: you hear the misfires, the starter, the engine speed rising or stalling. Each puff has the shape of a real
-exhaust event (pressure peak at the valve opening then expulsion by the piston): the idle stays well present, even
-on a computer speaker. The intake adds a rumble when the throttle is open.</p>
+recording. It is a <b>physical model of the exhaust line</b>: in each pipe, one pressure wave travels down and another
+travels back up, with their travel time and their reflections.</p>
+<ul>
+  <li><b>Each cylinder</b> (order 1-5-3-6-2-4) sends its puff when the valve opens: steep blowdown front, then
+      expulsion by the piston. It is stronger when the cylinder was better filled; a cylinder that does not burn only
+      gives a weak puff of air: misfires and fuel cuts can be heard.</li>
+  <li><b>Six primaries</b> of 32 mm (0.60 m on average, unequal lengths), <b>two 3-into-1 collectors</b> (banks 1-2-3 and
+      4-5-6), <b>two 63 mm pipes</b>, then depending on the chosen exhaust: merge into one pipe with catalysts (stock),
+      X crossover, or two separate pipes.</li>
+  <li><b>Muffler</b>: expansion chambers and absorption of the highs; the stock one opens up as the gas flow
+      increases (muted idle, clearer sound under load).</li>
+  <li><b>Outlet</b>: the open end sends the lows back into the line, which creates its resonances. They rise as the
+      exhaust heats up, because the speed of sound follows the gas temperature.</li>
+  <li><b>Irregularities</b>: small differences between cylinders and from one cycle to the next, marked at idle and
+      almost none at full load. The noise of the gas jet follows the flow: there is no continuous hiss.</li>
+  <li><b>Intake</b>: the cylinders drawing air from the intake manifold, audible with the throttle open.</li>
+  <li><b>Stereo output</b>: the sound is placed outside, behind the car (reflections from the ground and a wall).</li>
+</ul>
+<p>The level is compressed as a microphone would: the idle stays present, even on a computer speaker, and full load
+does not saturate.</p>
 <p><b>Starter</b>: low rumble of the electric motor (about 11 armature turns per crankshaft turn, ≈ 75 Hz),
 which slows at each compression (three per turn). Once the engine is started, the pinion's freewheel disengages: the starter
 turns alone at its free speed as long as you hold it. <b>Misfire</b>: the cylinder that does not burn only gives a dull breath, you hear the hole in
@@ -1135,28 +1155,33 @@ pedal as through the cable (≈ 0.1 s for the full travel), even if you move the
 The two temperatures are in the Curves.</p>
 <figure><img src="images/menu_settings.png" alt="Settings menu"></figure>
 <p><b>Settings</b> menu: <b>Mute</b> cuts the sound (the choice is kept from one launch to the next); <i>Engine volume</i>; <a href="#theme">Theme</a>;
-<b>Exhaust</b>. The sound follows the engine speed in real time; at simulation speed "Max", it stays played at the current engine speed.</p>
-<p><b>Settings &gt; Exhaust</b>: three sounds, tuned from recordings of a 328i E36 (kept from one launch to the next):</p>
+<b>Exhaust</b>. The sound follows the engine speed in real time; at simulation speed "Max", it stays played at the current engine speed.
+When the simulation is <b>paused</b> (or single-stepped), the sound stops by itself; it comes back on resume.</p>
+<p><b>Settings &gt; Exhaust</b>: four lines, tuned from recordings of a 328i E36 (kept from one launch to the next):</p>
 <ul>
   <li><b>Original</b> (BMW muffler): low and muted at idle, marked burble, brightens under load (the muffler
       lets through more highs as the gas flow increases);</li>
+  <li><b>Original 328i with flap</b> : the same line with the <b>rear muffler flap</b>. Flap
+      closed, the gases go through the whole muffler: the sound is exactly that of the original line, at the same volume; flap open, a direct duct bypasses the second
+      chamber (louder, fuller sound). The <b>ECU</b> drives it, through an output of the satellite: closed at idle and
+      at low engine speed, open when the throttle exceeds the threshold of the "Muffler Flap Solenoid" map (around
+      3000 rpm at full throttle, from a quarter throttle at 3500 rpm), also open with the ignition on and the engine
+      stopped and during the first seconds after starting. The flap takes about 0.3 s to move. Its state is shown in
+      the Virtual engine tab ("Exhaust flap") and in Hardware &gt; Satellite. <b>If the loaded software does not have
+      the flap coded</b> (coding byte 8, bit 3 at 0), the ECU does not drive it and it stays open: tick that bit in the
+      Tables tab (Control Bits &gt; Byte 8), then restart the ECU;</li>
   <li><b>X-pipe + race muffler</b> (Supersprint type): same line as the race muffler, but the X evens out the puffs
       of the two banks (more regular sound) and lets through more highs;</li>
   <li><b>Race muffler</b> (Eisenmann type): round at idle, deep body around 60 Hz, differences between cylinders
       marked, opens up quickly as the engine speed rises.</li>
 </ul>
-<p>The sound comes almost entirely from the puffs of the cylinders. To it is added a <b>light breath</b> (noise of the gases that
-follows each puff), deliberately well below the engine sound. The grain comes from what varies from one puff to
-the next: the force of each combustion changes a little from one cycle to the next and each cylinder is slightly different.
-The tubes send back part of the wave from the muffler (tube resonances), the muffler filters the highs and
-the body adds a low resonance specific to each exhaust. On a throttle blip, the virtual engine can miss
-one or two cycles (the fuel has not yet caught up with the air): you hear a weaker puff, not a hole.</p>
+<p>On a throttle blip, the virtual engine can miss one or two cycles (the fuel has not yet caught up with the air):
+you hear a weaker puff, not a hole.</p>
 <figure><img src="images/son_echappement.png" alt="Spectra of the recordings and of the simulator, at idle and during an engine-speed rise"></figure>
-<p>In the figure: the distribution of the energy by third of an octave (from 63 Hz to 1.6 kHz) of the recordings (white) and
-of the simulator (blue), at idle and during an engine-speed rise (2000 to 4500 rpm). The remaining differences come partly from the
-recordings: videos taken with different microphones and at different distances, ambient noise, and a different idle
-(the X-pipe recording runs around 1000 rpm, the virtual engine around 700). The final settings were chosen
-by ear. The sound level of each exhaust is not measurable on these videos.</p>
+<p>In the figure: the distribution of the energy by third of an octave (from 40 Hz to 5 kHz) of the recordings (white) and
+of the simulator (blue), at idle and during an engine-speed rise. The remaining differences come partly from the
+recordings: videos taken with different microphones and at different distances, ambient noise, and a different idle.
+The sound level of each exhaust is not measurable on these videos.</p>
 
 <h3 id="manette">Gamepad (Settings menu)</h3>
 <figure><img src="images/manette.png" alt="Settings > Gamepad"></figure>
@@ -1275,7 +1300,7 @@ open the communication at idle (it then stays open, up to 30 s without an exchan
       stop on a hardware trap; watchdog active (reset if not served).</td></tr>
   <tr><td>Tools</td><td>Engine: specs and settings; Power dyno; EWS (immobilizer); MS41 ECU Tool connected to the simulator's K-line.</td></tr>
   <tr><td>Windows</td><td>One tab per box in its own window; return all to the main window; forget the positions.</td></tr>
-  <tr><td>Settings</td><td>Mute (engine sound cut); engine volume; exhaust (original, X-pipe + race, race); theme (dark or light); <b>Highlight explored code</b> (tints recently executed code, unticked by default); Gamepad… (driving the virtual engine with a gamepad).</td></tr>
+  <tr><td>Settings</td><td>Mute (engine sound cut); engine volume; exhaust (original, original 328i with flap, X-pipe + race, race); theme (dark or light); <b>Highlight explored code</b> (tints recently executed code, unticked by default); Gamepad… (driving the virtual engine with a gamepad).</td></tr>
   <tr><td>Interface Mode</td><td>Extra simple, simple, normal or advanced: tabs and views shown (see <a href="#modes">Interface modes</a>).</td></tr>
   <tr><td>Help</td><td>This guide (<kbd>F1</kbd>); Changelog (version history, scrollable); About.</td></tr>
 </table>

@@ -1,4 +1,4 @@
-# MS41 Simulator 1.0.4
+# MS41 Simulator 1.0.5
 
 Simulateur du calculateur moteur **BMW MS41** (moteurs M52 et S52, processeur Siemens SAB 80C166W à 12 MHz).
 Il exécute le **vrai firmware** lu dans un calculateur, instruction par instruction, avec les puces de la carte
@@ -21,8 +21,11 @@ firmware lui-même qui tourne et pilote le moteur virtuel, comme dans la voiture
   s'allument en direct.
 - **Faire tourner un moteur virtuel** : M52B20, B25, B28 ou S52B32 (M3 E36 US), injecteurs au choix, démarrage à
   froid ou à chaud, ralenti, accélérations, VANOS, cliquetis, pannes de capteurs, air secondaire des versions US.
-- **L'entendre** (trois échappements) et le **passer au banc de puissance**.
+- **L'entendre** (son calculé par un modèle physique de la ligne d'échappement, quatre échappements dont la ligne
+  328i à clapet pilotée par le calculateur) et le **passer au banc de puissance**.
 - **Observer les signaux** : chronogrammes des broches, courbes des capteurs et des valeurs du firmware.
+- **Regarder chaque puce travailler** : flash, RAM, contrôleur CAN, EEPROM et satellite sont émulés au niveau de
+  leurs broches, avec des interrupteurs pour débrancher une broche et voir ce que fait le firmware.
 - **Dialoguer en K-line** avec **MS41 ECU Tool v1.1.5**, intégré : identification, codes défaut, lecture et écriture
   de la flash.
 - **Brancher Claude** (serveur MCP intégré, *Settings > Serveur MCP*, **expérimental**) : un assistant lit tout l'état du simulateur
@@ -89,9 +92,17 @@ valeurs du firmware.
 
 ### Matériel de la carte
 
-Une vue par boîtier : CPU, flash, RAM, décodeur d'adresse PLCC, EEPROM, avec l'activité en direct.
+Une vue par boîtier : CPU, flash, RAM, contrôleur CAN, décodeur d'adresse PLCC, EEPROM et microcontrôleur satellite,
+avec l'activité en direct. Les puces répondent par leurs broches, comme sur la carte : protocole d'écriture et
+d'effacement de la flash avec ses durées, tampon de page et temps d'écriture de l'EEPROM, débit CAN lu dans les
+registres, liaisons série (ligne K, satellite) transmises bit par bit.
 
 ![Matériel : CPU](docs/Guide_utilisateur/images/materiel_cpu.png)
+
+Le satellite (second microcontrôleur de la carte) : ses entrées, ses 24 étages de sortie avec injection de défaut,
+et l'ordre du calculateur pour le volet d'échappement.
+
+![Matériel : satellite](docs/Guide_utilisateur/images/materiel_satellite.png)
 
 ### Capteurs
 
@@ -109,8 +120,11 @@ lecture et écriture de la flash, comme sur un vrai calculateur.
 
 ### Son du moteur
 
-Son synthétisé en direct à partir de ce que fait le moteur (chaque combustion, ratés, démarreur, pops au lever de
-pied), avec trois échappements : origine, X-pipe + silencieux race, silencieux race.
+Son synthétisé en direct par un modèle physique de la ligne d'échappement (ondes de pression dans les primaires,
+les collecteurs, les tubes et le silencieux) : chaque combustion, ratés, démarreur, admission, pops au lever de pied,
+en stéréo. Les résonances de la ligne suivent la température des gaz. Quatre échappements : origine, origine 328i à
+clapet (le volet du silencieux est commandé par le calculateur : fermé à bas régime, ouvert en charge), X-pipe +
+silencieux race, silencieux race. Le son se coupe quand la simulation est en pause.
 
 ![Comparaison des spectres](docs/Guide_utilisateur/images/son_echappement.png)
 
@@ -119,7 +133,8 @@ pied), avec trois échappements : origine, X-pipe + silencieux race, silencieux 
 Un serveur MCP intégré permet à un client MCP comme Claude (Claude Code, Claude Desktop) de lire l'état du simulateur
 et de le piloter : fichier chargé, CPU et adresses en cours, mémoire, tables avec la position exacte du firmware,
 courbes, curseurs et pannes simulées, exécution, écriture de la mémoire et de la flash, équations du PLCC, capteurs,
-passage au banc, export des courbes, enregistrement du binaire modifié. Désactivé par défaut, sur l'ordinateur
+passage au banc, export des courbes, enregistrement du binaire modifié, boutons de MS41 ECU Tool et trames sur la
+ligne K, état et réglages des puces et du satellite. Désactivé par défaut, sur l'ordinateur
 seulement (`127.0.0.1`), pilotage désactivable, chaque action notée au Journal. **Fonction expérimentale** : à
 utiliser en connaissance de cause. Réglages à copier dans *Settings > Serveur MCP*. Une compétence Claude prête à
 l'emploi est fournie dans `docs/claude/ms41-simulator/SKILL.md`.
@@ -137,7 +152,7 @@ l'emploi est fournie dans `docs/claude/ms41-simulator/SKILL.md`.
 ## Installation et lancement
 
 1. Télécharger ce dépôt : bouton vert **Code** en haut de la page, puis **Download ZIP**.
-2. Décompresser le ZIP où l'on veut (il contient un dossier `MS41-Simulator-M52--main`).
+2. Décompresser le ZIP où l'on veut (il contient un dossier `MS41-Simulator-M52-main`).
 3. Dans ce dossier, double-clic sur `MS41Simulator.jar`
    (ou dans un terminal, depuis le dossier : `java -jar MS41Simulator.jar`).
 

@@ -69,7 +69,7 @@
 <div class="cadre">
 <nav>
   <div class="titre">MS41 Simulator</div>
-  <div class="version">Guide utilisateur – version 1.0.4</div>
+  <div class="version">Guide utilisateur – version 1.0.5</div>
   <a href="#presentation">Présentation</a>
   <a href="#rapide">Démarrage rapide</a>
   <a href="#emploi">Mode d'emploi par onglet</a>
@@ -564,22 +564,29 @@ contact : adaptations, mémoire des défauts, position de repos du VANOS…</p>
   <li><b>Émulé</b> : protocole bit par bit sur <b>P3.3 (SCL)</b> et <b>P3.12 (SDA)</b>, adresse et bit de bloc, pointeur
       interne, écriture d'octet et de page (16 octets), lectures courante, aléatoire et séquentielle, acquittements.
       La ligne du bas donne l'état de l'automate, le pointeur et les compteurs.</li>
-  <li><b>Pas émulé</b> : temps d'écriture (≈ 5 ms, ici immédiat), protection en écriture (broches A1, A2 et WP non relevées).</li>
+  <li><b>Écriture comme sur la vraie puce</b> : les octets d'une page attendent dans un tampon et ne sont écrits qu'au
+      STOP ; la puce ne répond plus pendant le temps d'écriture (≈ 5 ms) ; broche WP haute, l'écriture est refusée ;
+      les broches A1 et A2 font partie de l'adresse. Cases de câblage dans la vue (WP, A1, A2, temps d'écriture réel).</li>
   <li><b>Contenu</b> : vierge par défaut (tout à FF), ou chargé depuis un fichier : menu <i>Fichier &gt; EEPROM simulée</i>
       (voir <a href="#contact">Contact, post-fonctionnement et EEPROM</a>).</li>
 </ul>
 
 <h3 id="puce-can">Contrôleur CAN SAE81C91</h3>
+<figure><img src="images/materiel_can.png" alt="Matériel, vue du contrôleur CAN SAE81C91"></figure>
 <p>Le contrôleur du bus CAN moteur, branché sur le bus externe du CPU (fenêtre 0xD000-0xD7FF, choisie par le décodeur PLCC).
 Le firmware y écrit les trames DME1, DME2 et DME4 et y lit celles de la boîte automatique.</p>
 <ul>
   <li><b>Émulé</b> : registres et tampons de messages tels que le firmware les utilise, émission toutes les 10 ms,
-      acquittement par les autres calculateurs, erreur passive quand le calculateur est seul, bus-off sur court-circuit.</li>
+      acquittement par les autres calculateurs, erreur passive quand le calculateur est seul, bus-off sur court-circuit.
+      La puce est pilotée par ses <b>broches</b> (adresse et donnée sur AD0-AD7, CS#, RD#, WR#) et le débit du bus est
+      lu dans ses registres : un débit qui n'est pas 500 kbit/s n'est plus acquitté. Cases de câblage : RD# et WR#
+      connectées, RESET# maintenu bas.</li>
   <li><b>Où le voir</b> : onglet <a href="#can">CAN</a> (trames décodées, options), zone <i>CAN</i> de l'onglet
       <a href="#memoire">Mémoire CPU</a>.</li>
 </ul>
 
 <h3 id="puce-satellite">Satellite ST9</h3>
+<figure><img src="images/materiel_satellite.png" alt="Matériel, vue du satellite ST9030CC6 : broches, 24 étages de sortie et entrées"></figure>
 <p>Le second microcontrôleur de la carte, relié au CPU par la liaison série ASC1. Il mesure la température d'air, les
 capteurs de cliquetis et les entrées de clim, commande le relais du compresseur, transmet les messages de l'antidémarrage
 EWS et surveille les étages de sortie.</p>
@@ -592,7 +599,8 @@ EWS et surveille les étages de sortie.</p>
       (message 0x10A). Défauts injectables sur chaque étage.</li>
   <li><b>Vue Matériel &gt; Satellite U3</b> : broches et entrées en direct, cases pour la demande de clim, le pressostat,
       EWS2, le capteur de pression et la présence du satellite, injection d'un défaut sur un des 24 étages. Les puces
-      annexes (U13 / U14 tampons d'entrée, U25 cliquetis, U24 arbre à cames) y sont décrites.</li>
+      annexes (U13 / U14 tampons d'entrée, U25 cliquetis, U24 arbre à cames) y sont décrites. La ligne « Volet
+      d'échappement » montre l'ordre du calculateur pour le <a href="#son">volet du silencieux de la 328i</a>.</li>
   <li><b>Où le voir</b> : fiches de l'onglet <a href="#capteurs">Capteurs</a> (température d'air, cliquetis, clim),
       <a href="#cliquetis">Cliquetis</a>, onglet <a href="#ews">EWS</a> ; panne simulée « Satellite ST9 débranché » (code 100).</li>
 </ul>
@@ -1115,13 +1123,26 @@ remise du contact.</p>
 
 <h3 id="son">Son du moteur (menu Settings)</h3>
 <p>Le moteur virtuel s'entend : le son est synthétisé en direct à partir de ce que fait le moteur, pas d'un
-enregistrement. À chaque temps moteur (trois par tour, ordre 1-5-3-6-2-4), la bouffée de gaz du cylindre, d'autant plus
-forte que la combustion a été forte, passe dans un modèle de la ligne d'échappement : <b>collecteur 6-2</b> (six primaires de 32 mm et 0,60 m réunis en
-deux tubes de 63 mm et 3,5 m, un par banc 1-2-3 / 4-5-6), puis le <b>silencieux</b>, dont les chambres et chicanes étalent
-chaque bouffée et dont la laine absorbe les aigus : le son est plus rond. Un cylindre qui ne brûle pas ne donne qu'un
-souffle : on entend les ratés, le démarreur, le régime qui monte ou qui cale. Chaque bouffée a la forme d'une vidange
-réelle (pic de pression à l'ouverture de la soupape puis refoulement par le piston) : le ralenti reste bien présent, même
-sur un haut-parleur d'ordinateur. L'admission ajoute un grondement quand le papillon est ouvert.</p>
+enregistrement. C'est un <b>modèle physique de la ligne d'échappement</b> : dans chaque tube, une onde de pression descend
+et une autre remonte, avec leur temps de parcours et leurs réflexions.</p>
+<ul>
+  <li><b>Chaque cylindre</b> (ordre 1-5-3-6-2-4) envoie sa bouffée à l'ouverture de la soupape : front raide de la vidange,
+      puis refoulement par le piston. Elle est d'autant plus forte que le cylindre était rempli ; un cylindre qui ne brûle
+      pas ne donne qu'une bouffée d'air faible : on entend les ratés et les coupures d'injection.</li>
+  <li><b>Six primaires</b> de 32 mm (0,60 m en moyenne, longueurs inégales), <b>deux collecteurs 3-en-1</b> (bancs 1-2-3 et
+      4-5-6), <b>deux tubes de 63 mm</b>, puis selon l'échappement choisi : réunion en un tube avec catalyseurs (origine),
+      croisement en X, ou deux tubes séparés.</li>
+  <li><b>Silencieux</b> : chambres de détente et absorption des aigus ; celui d'origine s'ouvre quand le débit des gaz
+      augmente (ralenti sourd, son plus clair en charge).</li>
+  <li><b>Sortie</b> : le bout ouvert renvoie le grave dans la ligne, ce qui crée ses résonances. Elles montent quand
+      l'échappement chauffe, parce que la vitesse du son suit la température des gaz.</li>
+  <li><b>Irrégularités</b> : petits écarts entre cylindres et d'un cycle à l'autre, marqués au ralenti et presque nuls en
+      pleine charge. Le bruit du jet de gaz suit le débit : il n'y a pas de souffle continu.</li>
+  <li><b>Admission</b> : aspirations des cylindres dans le collecteur d'admission, audibles papillon ouvert.</li>
+  <li><b>Sortie stéréo</b> : le son est placé dehors, derrière la voiture (rebonds du sol et d'une paroi).</li>
+</ul>
+<p>Le niveau est resserré comme par un micro : le ralenti reste présent, même sur un haut-parleur d'ordinateur, et la
+pleine charge ne sature pas.</p>
 <p><b>Démarreur</b> : grondement grave du moteur électrique (environ 11 tours d'induit par tour de vilebrequin, ≈ 75 Hz),
 qui ralentit à chaque compression (trois par tour). Une fois le moteur lancé, la roue libre du pignon décroche : le démarreur
 tourne seul à sa vitesse libre tant qu'on le garde. <b>Raté</b> : le cylindre qui ne brûle pas ne donne qu'un souffle sourd, on entend le trou dans
@@ -1137,28 +1158,33 @@ pédale comme par le câble (≈ 0,1 s pour toute la course), même si on dépla
 Les deux températures sont dans les Courbes.</p>
 <figure><img src="images/menu_settings.png" alt="Menu Settings"></figure>
 <p>Menu <b>Settings</b> : <b>Mute</b> coupe le son (le choix est gardé d'un lancement à l'autre) ; <i>Volume du moteur</i> ; <a href="#theme">Thème</a> ;
-<b>Échappement</b>. Le son suit le régime en temps réel ; en vitesse de simulation « Max », il reste joué au régime du moment.</p>
-<p><b>Settings &gt; Échappement</b> : trois sons, réglés d'après des enregistrements de 328i E36 (gardé d'un lancement à l'autre) :</p>
+<b>Échappement</b>. Le son suit le régime en temps réel ; en vitesse de simulation « Max », il reste joué au régime du moment.
+Quand la simulation est en <b>pause</b> (ou en pas à pas), le son se coupe tout seul ; il revient à la reprise.</p>
+<p><b>Settings &gt; Échappement</b> : quatre lignes, réglées d'après des enregistrements de 328i E36 (gardé d'un lancement à l'autre) :</p>
 <ul>
   <li><b>Origine</b> (silencieux BMW) : grave et feutré au ralenti, glouglou marqué, s'éclaircit en charge (le silencieux
       laisse passer plus d'aigu quand le débit des gaz augmente) ;</li>
+  <li><b>Origine 328i à clapet</b> : la même ligne avec le <b>volet du silencieux arrière</b>. Volet fermé, les gaz
+      traversent tout le silencieux : le son est exactement celui de la ligne d'origine, au même volume ; volet ouvert, un conduit direct contourne la seconde chambre (son plus
+      fort et plus plein). C'est le <b>calculateur</b> qui le commande, par une sortie du satellite : fermé au ralenti et
+      à bas régime, ouvert quand le papillon dépasse le seuil de la carte « Muffler Flap Solenoid » (vers 3000 tr/min à
+      pleine ouverture, dès un quart de papillon à 3500 tr/min), ouvert aussi contact mis moteur arrêté et pendant les
+      premières secondes après le démarrage. Le volet met environ 0,3 s à bouger. Son état est affiché dans l'onglet
+      Moteur virtuel (« Volet d'échappement ») et dans Matériel &gt; Satellite. <b>Si le logiciel chargé n'a pas le volet
+      codé</b> (octet de codage 8, bit 3 à 0), le calculateur ne le commande pas et il reste ouvert : cocher ce bit dans
+      l'onglet Tables (Control Bits &gt; Byte 8) puis redémarrer le calculateur ;</li>
   <li><b>X-pipe + silencieux race</b> (type Supersprint) : même ligne que le silencieux race, mais le X égalise les bouffées
       des deux bancs (son plus régulier) et laisse passer plus d'aigu ;</li>
   <li><b>Silencieux race</b> (type Eisenmann) : rond au ralenti, grave de caisse vers 60 Hz, différences entre cylindres
       marquées, s'ouvre vite en montant en régime.</li>
 </ul>
-<p>Le son vient presque entièrement des bouffées des cylindres. Il s'y ajoute un <b>souffle léger</b> (bruit des gaz qui
-suit chaque bouffée), volontairement très en dessous du son du moteur. Le grain vient de ce qui varie d'une bouffée à
-l'autre : la force de chaque combustion change un peu d'un cycle à l'autre et chaque cylindre est légèrement différent.
-Les tubes renvoient une partie de l'onde depuis le silencieux (résonances des tubes), le silencieux filtre les aigus et
-la caisse ajoute une résonance grave propre à chaque échappement. À un coup d'accélérateur, le moteur virtuel peut rater
-un ou deux cycles (le carburant n'a pas encore rattrapé l'air) : on entend une bouffée plus faible, pas un trou.</p>
+<p>À un coup d'accélérateur, le moteur virtuel peut rater un ou deux cycles (le carburant n'a pas encore rattrapé l'air) :
+on entend une bouffée plus faible, pas un trou.</p>
 <figure><img src="images/son_echappement.png" alt="Spectres des enregistrements et du simulateur, au ralenti et en montée en régime"></figure>
-<p>Sur la figure : la répartition de l'énergie par tiers d'octave (de 63 Hz à 1,6 kHz) des enregistrements (blanc) et
-du simulateur (bleu), au ralenti et en montée en régime (2000 à 4500 tr/min). Les écarts restants viennent en partie des
-enregistrements : vidéos prises avec des micros et à des distances différentes, bruit ambiant, et ralenti différent
-(l'enregistrement du X-pipe tourne vers 1000 tr/min, le moteur virtuel vers 700). Les réglages finaux ont été choisis
-à l'écoute. Le niveau sonore de chaque échappement n'est pas mesurable sur ces vidéos.</p>
+<p>Sur la figure : la répartition de l'énergie par tiers d'octave (de 40 Hz à 5 kHz) des enregistrements (blanc) et
+du simulateur (bleu), au ralenti et en montée en régime. Les écarts restants viennent en partie des enregistrements :
+vidéos prises avec des micros et à des distances différentes, bruit ambiant, et ralenti différent. Le niveau sonore de
+chaque échappement n'est pas mesurable sur ces vidéos.</p>
 
 <h3 id="manette">Manette (menu Settings)</h3>
 <figure><img src="images/manette.png" alt="Settings > Manette"></figure>
@@ -1277,7 +1303,7 @@ ouvrir la communication au ralenti (elle reste ensuite ouverte, jusqu'à 30 s sa
       arrêter sur un trap matériel ; watchdog actif (reset si non servi).</td></tr>
   <tr><td>Outils</td><td>Moteur : caractéristiques et réglages ; Banc de puissance ; EWS (antidémarrage) ; MS41 ECU Tool branché sur la ligne K du simulateur.</td></tr>
   <tr><td>Fenêtres</td><td>Un onglet par case dans sa propre fenêtre ; tout remettre dans la fenêtre principale ; oublier les positions.</td></tr>
-  <tr><td>Settings</td><td>Mute (son du moteur coupé) ; volume du moteur ; échappement (origine, X-pipe + race, race) ; thème (sombre ou clair) ; <b>Surligné exploré</b> (teinte le code récemment exécuté, décoché par défaut) ; Manette… (pilotage du moteur virtuel à la manette).</td></tr>
+  <tr><td>Settings</td><td>Mute (son du moteur coupé) ; volume du moteur ; échappement (origine, origine 328i à clapet, X-pipe + race, race) ; thème (sombre ou clair) ; <b>Surligné exploré</b> (teinte le code récemment exécuté, décoché par défaut) ; Manette… (pilotage du moteur virtuel à la manette).</td></tr>
   <tr><td>Mode Interface</td><td>Extra simple, simple, normal ou avancé : onglets et vues montrés (voir <a href="#modes">Modes d'interface</a>).</td></tr>
   <tr><td>Aide</td><td>Ce guide (<kbd>F1</kbd>) ; Changelog (historique des versions, défilable) ; À propos.</td></tr>
 </table>
