@@ -28,7 +28,8 @@ Le serveur MCP est **expérimental**. Il tourne dans le simulateur (Settings > S
 
 **Lecture** (sans effet sur la simulation) :
 - `sim_status` : fichier (nom, format, référence, indice logiciel, empreinte du programme, flash modifiée),
-  définition et labels chargés, exécution, temps simulé, vitesse, moteur, mode d'interface.
+  définition et labels chargés, exécution, temps simulé, vitesse, moteur, mode d'interface ; `sound` : son en direct (`dropouts` = coupures, doit
+  rester à 0 moteur tournant ; `card_buffer_min_ms` = plus petite réserve de la carte son ; `cycles_repeated` : l'ordinateur ne tient pas le temps réel).
 - `engine_state` : physique du moteur virtuel (régime, papillon, air par course, lambda, températures, batterie,
   couple, VANOS, mode) et régime lu par le firmware (`firmware_rpm_word`).
 - `engine_panel` : toutes les valeurs du panneau Moteur virtuel, dont **Défauts actifs (FD30)** et **Diagnostic**.
@@ -42,12 +43,14 @@ Le serveur MCP est **expérimental**. Il tourne dans le simulateur (Settings > S
   (`sim_control` action `show_tab`, tab `Tables`).
 - `list_curve_channels`, `read_curves` : historique des courbes (toutes les 10 ms, 10 minutes, enregistré même
   onglet caché).
-- `pseudocode` : décompilation d'une fonction (pseudocode C structuré comme l'onglet Pseudocode) à partir d'une adresse ou d'un label ; chaque ligne a son adresse et un niveau de confiance (H, M, B) ; `with_asm` ajoute l'assembleur, `exact_start` prend l'adresse comme début de fonction (sinon début = label le plus proche ou deviné, voir `start_note`). Les sauts indirects et octets non décodés sont signalés, jamais devinés. À croiser avec `disassemble` pour les lignes de confiance B.
+- `pseudocode` : pseudocode C structuré d'une fonction (comme l'onglet Pseudocode) à partir d'une adresse ou d'un label ; chaque ligne a son adresse et un niveau de confiance (H, M, B) ; `with_asm` ajoute l'assembleur, `exact_start` prend l'adresse comme début de fonction (sinon début = label le plus proche ou deviné, voir `start_note`). Les sauts indirects et octets non décodés sont signalés, jamais devinés. À croiser avec `disassemble` pour les lignes de confiance B.
 - `disassemble`, `list_controls`, `dyno_status`, `read_gal` (équations du PLCC), `read_sensors`, `list_breakpoints`.
 - `ecutool_state` : état de la fenêtre MS41 ECU Tool (ouverte, port connecté, occupée, onglet, progression, identification lue, données live, codes défaut, dernières lignes du journal) et **boutons dessinés** sur l'onglet actif avec leur état actif/grisé.
 - `flash_state` : puce flash 28F200 telle que le CPU la voit par ses broches : mode, registre d'état décodé (SR7-SR3), opération en cours avec temps restant, broche WE# connectée ou relevée, VPP (P2.6), registres de largeur du bus (SYSCON, BUSCON1, ADDRSEL1), signaux du dernier cycle externe (adresse, RD#/WR#, BHE#, sorties du GAL), compteurs.
 - `chip_state` : RAM 6264 (CE1#, CE2, OE#, WE#, cycles, écritures perdues), contrôleur CAN (adresse, CS#, RD#, WR#, RESET#, MOD, registres du débit, accès ignorés) et EEPROM 24C04 (automate I²C, occupée pendant tWR de 5 ms, tampon de page inscrit au STOP, WP, A1/A2, compteurs). `chip` = ram, can ou eeprom (vide = tous).
-- `satellite_state` : satellite ST9030CC6 (U3) : entrées (bits de 0x103 octet 1 : bit 0 pressostat au repos 1, bit 1 demande de clim, bit 2 EWS2), octets analogiques de 0x108 (b0 NTC = 51 × V, b1 FF, b2 cliquetis brut AIN4, b3 pression de clim, b4 statut), `exhaust_flap_open` (volet du silencieux de la 328i : bit 6 de l'octet d'état de 0x104, 1 = étage au repos = volet ouvert), identité « 6577205203 », 24 octets de diagnostic d'étage (bits 0-4 étage, bits 5-7 type de défaut) et carte des six HIP0082.
+- `satellite_state` : satellite ST9030CC6 (U3) : entrées (bits de 0x103 octet 1 : bit 0 pressostat au repos 1, bit 1 demande de clim, bit 2 EWS2), octets analogiques de 0x108 (b0 NTC = 51 × V, b1 FF, b2 cliquetis brut AIN4, b3 pression de clim, b4 statut), `exhaust_flap_open` (volet du silencieux de la 328i : bit 6 de l'octet d'état de 0x104, 1 = étage au repos = volet ouvert), identité « 6577205203 », 24 octets de diagnostic d'étage (bits 0-4 étage, bits 5-7 type de défaut), chacun avec son boîtier HIP0082 (`driver`), sa broche du connecteur (`x1_pin`) et la puce qui le commande (`command`), d'après le schéma de la carte.
+- `engine_parts` : pièces montées sur le moteur virtuel et pièces possibles, emplacement par emplacement (`slot` vide = tous), avec l'effet et l'origine de la valeur (documentée ou hypothèse).
+- `can_state` : bus CAN moteur : dernière trame de chaque identifiant (octets, nombre, texte décodé, origine : calculateur, main ou script, prise ou ignorée par le calculateur), options du bus, état du script de réponse (marche, erreur et ligne, trames lues et envoyées, identifiants filtrés, dernières lignes de console).
 - `kline_log` : trames vues sur la ligne K (outil → ECU et ECU → outil), temps simulé en ms, hexa, octet de statut des réponses ; `since_id` pour ne lire que les nouvelles, `clear`.
 
 **Pilotage** (si autorisé) :
@@ -64,9 +67,12 @@ Le serveur MCP est **expérimental**. Il tourne dans le simulateur (Settings > S
 - `program_gal` : équations du décodeur d'adresse (4 sorties) ou `measured: true` pour celles d'origine.
 - `set_sensor` : courbes ECT / IAT / MAF, loi et tensions du papillon, couronne, impulsions de vitesse, RESET.
 - `dyno` : banc de puissance : `hold` (rpm), `sweep` (paliers : start, end, step), `pull` (tir), `stop` ;
-  résultats avec `dyno_status`.
+  résultats avec `dyno_status`. La vitesse du véhicule suit le régime comme sur des rouleaux (en `hold`, seulement si elle était à zéro).
 - `breakpoint` : points d'arrêt de code ou mémoire.
-- `flash_setting` : `we_connected` (broche WE# de la flash reliée au WR# du CPU, vrai par défaut ; faux = patte relevée : plus aucune commande ni donnée n'atteint la flash, le calculateur ne peut ni la programmer ni l'effacer, MS41 ECU Tool voit l'échec après le délai du calculateur) et `real_timing` (durées réelles : mot 8 µs, blocs 0,3 s ou 0,6 s ; faux = instantané). Attention : avec les durées réelles, une écriture complète par la K-line se compte en minutes de temps simulé ; l'exécution doit tourner.
+- `set_engine_part` : monte une pièce (`slot`, `part` donnés par `engine_parts`), moteur en marche ; `part` = `ORIGINE` (ou `SP95` pour le carburant) ou `all_original: true` pour revenir à l'origine.
+- `can_send` : envoie une trame sur le bus CAN (`id` et `hex` en hexadécimal, `delay_ms`). Le calculateur ne prend que les identifiants pour lesquels son contrôleur a un objet de réception (voir `can_state`).
+- `can_script` : script de réponse de l'onglet CAN, en C simplifié façon Arduino : `action` = `check` (compile seulement, par défaut), `run` ou `stop`, `source` = texte. Fonctions appelées : `setup()`, `onReceive()` à chaque trame (`id`, `len`, `data[0]` à `data[7]`, `readLE(i)`, `readBE(i)`), `loop()` toutes les 5 ms ; `filter`, `send`, `sendLater`, `every`, `println`, fonctions de bits d'Arduino. Sans accès aux fichiers, au réseau ni à la mémoire ; une boucle sans fin est arrêtée.
+- `flash_setting` : `we_connected` (broche WE# de la flash reliée au WR# du CPU, vrai par défaut ; faux = patte relevée : plus aucune commande ni donnée n'atteint la flash, le calculateur ne peut ni la programmer ni l'effacer, MS41 ECU Tool voit l'échec après le délai du calculateur) et `real_timing` (durées réelles : mot 8 µs, blocs 0,3 s ou 0,6 s ; faux = instantané). Attention : avec les durées réelles, une écriture complète par la K-line se compte en minutes de temps simulé ; l'exécution doit tourner. `boot_pin_12v` : 12 V de programmation sur la broche 60 du connecteur X1 (vrai par défaut ; faux = P2.6 ne peut plus alimenter VPP, programmation et effacement échouent avec SR3).
 - `satellite_setting` : `ac_request`, `ac_pressure_switch_tripped`, `ews2`, `ac_sensor_connected` (faux = valeurs du banc : octet de pression 0x26, statut 0), `ac_pressure_bar`, `enabled` ; `stage` (0-23) avec `fault` (0-7) injecte un défaut sur un étage.
 - `chip_setting` : interrupteurs de câblage. ram : `we_connected`, `oe_connected`, `ce2_high` ; can : `rd_connected`, `wr_connected`, `reset_held` ; eeprom : `wp`, `a1`, `a2`, `real_timing`. Une EEPROM écrite ne répond plus pendant 5 ms (sans acquittement) et la page n'est inscrite qu'au STOP ; le débit CAN vient de BL1/BRP (500 kbit/s attendu, sinon plus d'acquittement).
 - `ecutool_open` : ouvre MS41 ECU Tool branché sur la ligne K virtuelle (comme le menu Outils). L'exécution doit tourner
@@ -109,6 +115,19 @@ Le serveur MCP est **expérimental**. Il tourne dans le simulateur (Settings > S
 3. Attendre quelques secondes (le firmware confirme un défaut après un délai), puis `engine_panel` : regarder
    « Défauts actifs (FD30) », « Diagnostic », « Voyant moteur ». Courbes utiles avec `read_curves`.
 4. Remettre la case à `false` à la fin.
+À savoir : débitmètre débranché, le moteur trébuche puis se stabilise (code 8 immédiat) ; un seul fil coupé (signal), il cale puis
+redémarre. Sans signal de vitesse, environ 5 s à forte charge suffisent pour que l'ID41 limite le régime à 5248 tr/min.
+
+**Comparer deux pièces**
+1. Mesurer l'origine : `dyno` `pull`, puis `dyno_status`.
+2. `set_engine_part` (ex. `slot` `COLLECTEUR`, `part` `M50B25`), refaire la mesure, comparer couple et puissance par régime.
+3. Dire si la valeur de la pièce est documentée ou une hypothèse (champ de `engine_parts`), puis `all_original: true`.
+
+**Répondre à un firmware qui envoie des commandes sur le CAN**
+1. `can_state` : identifiants vus et octets.
+2. `can_script` `check` avec le texte ; corriger la ligne signalée ; `run`.
+3. Sans firmware modifié, `can_send` tient lieu de commande : la trame passe dans `onReceive()`.
+4. `can_state` : trames envoyées par le script et console.
 
 **Passer au banc**
 1. Moteur démarré (voir plus haut), `sim_control` `speed` `MAX` pour aller plus vite (mode normal ou avancé).

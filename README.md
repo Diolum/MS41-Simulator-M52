@@ -1,4 +1,4 @@
-# MS41 Simulator 1.0.5
+# MS41 Simulator 1.1
 
 Simulateur du calculateur moteur **BMW MS41** (moteurs M52 et S52, processeur Siemens SAB 80C166W à 12 MHz).
 Il exécute le **vrai firmware** lu dans un calculateur, instruction par instruction, avec les puces de la carte
@@ -21,17 +21,39 @@ firmware lui-même qui tourne et pilote le moteur virtuel, comme dans la voiture
   s'allument en direct.
 - **Faire tourner un moteur virtuel** : M52B20, B25, B28 ou S52B32 (M3 E36 US), injecteurs au choix, démarrage à
   froid ou à chaud, ralenti, accélérations, VANOS, cliquetis, pannes de capteurs, air secondaire des versions US.
-- **L'entendre** (son calculé par un modèle physique de la ligne d'échappement, quatre échappements dont la ligne
-  328i à clapet pilotée par le calculateur) et le **passer au banc de puissance**.
+- **Changer des pièces** moteur en marche : carburant (dont E85), pompe, filtre, collecteur, arbres à cames, volant,
+  échappement, débitmètre, sondes… d'origine, modifiées ou usées, et voir ce qu'en fait le calculateur.
+- **L'entendre** (son calculé en direct à partir de la réponse mesurée de chaque ligne d'échappement, quatre lignes dont
+  la 328i à clapet pilotée par le calculateur) et le **passer au banc de puissance**.
 - **Observer les signaux** : chronogrammes des broches, courbes des capteurs et des valeurs du firmware.
 - **Regarder chaque puce travailler** : flash, RAM, contrôleur CAN, EEPROM et satellite sont émulés au niveau de
   leurs broches, avec des interrupteurs pour débrancher une broche et voir ce que fait le firmware.
+- **Répondre sur le bus CAN** : un petit script en C simplifié, façon Arduino, lit les trames, filtre par identifiant,
+  calcule sur les bits, les octets et les valeurs, et répond. Utile pour mettre au point un firmware qui envoie ses
+  propres commandes.
 - **Dialoguer en K-line** avec **MS41 ECU Tool v1.1.5**, intégré : identification, codes défaut, lecture et écriture
   de la flash.
 - **Brancher Claude** (serveur MCP intégré, *Settings > Serveur MCP*, **expérimental**) : un assistant lit tout l'état du simulateur
   (fichier, CPU et adresses en cours, mémoire, tables, courbes, banc) et le pilote : curseurs, pannes simulées,
   exécution, mémoire et flash, équations du PLCC, capteurs, passage au banc, export des courbes. Sur l'ordinateur
   seulement ; pilotage désactivable.
+
+## Nouveautés de la version 1.1
+
+- **Pièces interchangeables** : vingt emplacements (carburant, pompe, filtre, collecteur, arbres à cames, volant,
+  débitmètre, sondes…), pièces d'origine, modifiées ou usées, changées moteur en marche.
+- **Script de réponse CAN** : lire les trames, filtrer, calculer et répondre avec un petit programme en C simplifié ;
+  envoi de trames à la main.
+- **Capteurs et actionneurs débranchés** comme sur la carte : chaque entrée prend la tension que lui donne le schéma, et un
+  débitmètre débranché fait trébucher le moteur sans le faire caler. Ohmmètre virtuel dans les fiches.
+- **Son refait** : quatre lignes d'échappement d'après des enregistrements de 328i, démarreur et premières combustions, trou
+  net pour un cylindre éteint.
+- **Couple et puissance** plus proches des valeurs constructeur, courbes sans creux.
+- **Matériel** repris du schéma complet de la carte : étages de sortie avec leur broche et leur commande, tension de
+  programmation de la flash.
+- **Stabilité** : calcul plus rapide, journal des erreurs, nombreuses corrections, interface anglaise complétée.
+
+La liste complète est dans le logiciel : *Aide > Changelog*.
 
 ## Aperçu
 
@@ -48,6 +70,11 @@ Fiche constructeur de chaque moteur (géométrie, embiellage, arbres à cames, i
 valeur, et moteur personnalisé (cylindrée, collecteur, injecteurs, compression) :
 
 ![Fiche moteur](docs/Guide_utilisateur/images/moteur_fiche.png)
+
+Vingt emplacements de pièces interchangeables : chaque pièce ne change que des grandeurs physiques, avec l'origine de la
+valeur (documentation, essai publié ou hypothèse).
+
+![Pièces interchangeables](docs/Guide_utilisateur/images/moteur_pieces.png)
 
 ### Banc de puissance
 
@@ -72,7 +99,7 @@ souris, avec une flèche qui descend sur ce point.
 ### Désassemblage, pseudocode et graphe
 
 Désassembleur du C166 vérifié instruction par instruction contre un listing de référence. Pseudocode structuré
-(`if` / `else`, boucles `while` et `do … while`, conditions reconstruites) et graphe de flot façon IDA : flèches vertes
+(`if` / `else`, boucles `while` et `do … while`, conditions reconstruites) et graphe de flot : flèches vertes
 pour un saut pris, rouges pour un saut non pris, boucles contournées par la droite.
 
 ![Désassemblage](docs/Guide_utilisateur/images/desassemblage.png)
@@ -93,7 +120,7 @@ valeurs du firmware.
 ### Matériel de la carte
 
 Une vue par boîtier : CPU, flash, RAM, contrôleur CAN, décodeur d'adresse PLCC, EEPROM et microcontrôleur satellite,
-avec l'activité en direct. Les puces répondent par leurs broches, comme sur la carte : protocole d'écriture et
+avec l'activité en direct. Le câblage suit le schéma de la carte. Les puces répondent par leurs broches : protocole d'écriture et
 d'effacement de la flash avec ses durées, tampon de page et temps d'écriture de l'EEPROM, débit CAN lu dans les
 registres, liaisons série (ligne K, satellite) transmises bit par bit.
 
@@ -106,10 +133,19 @@ et l'ordre du calculateur pour le volet d'échappement.
 
 ### Capteurs
 
-Une fiche par capteur et actionneur : principe, références BMW, caractéristiques modifiables (couronne du
-vilebrequin, loi du papillon, courbes des sondes).
+Une fiche par capteur et actionneur : principe, circuit d'entrée du calculateur, effet du débranchement, références BMW,
+ohmmètre virtuel, caractéristiques modifiables (couronne du vilebrequin, loi du papillon, courbes des sondes). Débrancher un
+capteur donne à l'entrée la tension que lui donne la carte : un débitmètre débranché fait trébucher le moteur, qui se
+stabilise en mode de secours, comme sur la voiture.
 
 ![Capteurs](docs/Guide_utilisateur/images/capteurs.png)
+
+### Bus CAN et script de réponse
+
+Trames du calculateur décodées, envoi de trames à la main, filtre d'affichage, et un script qui joue le rôle d'un autre
+calculateur. Le script n'a accès qu'au bus simulé et à sa console : ni fichiers, ni réseau, ni mémoire.
+
+![Script CAN](docs/Guide_utilisateur/images/can_script.png)
 
 ### Diagnostic K-line et MS41 ECU Tool
 
@@ -120,21 +156,21 @@ lecture et écriture de la flash, comme sur un vrai calculateur.
 
 ### Son du moteur
 
-Son synthétisé en direct par un modèle physique de la ligne d'échappement (ondes de pression dans les primaires,
-les collecteurs, les tubes et le silencieux) : chaque combustion, ratés, démarreur, admission, pops au lever de pied,
-en stéréo. Les résonances de la ligne suivent la température des gaz. Quatre échappements : origine, origine 328i à
-clapet (le volet du silencieux est commandé par le calculateur : fermé à bas régime, ouvert en charge), X-pipe +
-silencieux race, silencieux race. Le son se coupe quand la simulation est en pause.
+Aucun enregistrement n'est joué : le son est calculé en direct. Chaque cylindre du moteur virtuel déclenche, à l'ouverture de sa
+soupape, la réponse de la ligne d'échappement à une seule bouffée, mesurée sur des enregistrements de 328i E36. Le ralenti, la
+pleine charge, le lever de pied, un raté ou une bobine débranchée s'entendent donc tels que le moteur virtuel les vit. Quatre lignes :
+origine, origine 328i à clapet (volet commandé par le calculateur), X-pipe avec silencieux race, silencieux race. Le son se coupe
+quand la simulation est en pause.
 
-![Comparaison des spectres](docs/Guide_utilisateur/images/son_echappement.png)
+![Empreinte de chaque ligne et comparaison avec les enregistrements](docs/Guide_utilisateur/images/son_echappement.png)
 
 ### Connexion MCP pour Claude (expérimental)
 
 Un serveur MCP intégré permet à un client MCP comme Claude (Claude Code, Claude Desktop) de lire l'état du simulateur
 et de le piloter : fichier chargé, CPU et adresses en cours, mémoire, tables avec la position exacte du firmware,
 courbes, curseurs et pannes simulées, exécution, écriture de la mémoire et de la flash, équations du PLCC, capteurs,
-passage au banc, export des courbes, enregistrement du binaire modifié, boutons de MS41 ECU Tool et trames sur la
-ligne K, état et réglages des puces et du satellite. Désactivé par défaut, sur l'ordinateur
+pièces du moteur, passage au banc, export des courbes, enregistrement du binaire modifié, boutons de MS41 ECU Tool,
+trames sur la ligne K et sur le bus CAN, état et réglages des puces et du satellite. Désactivé par défaut, sur l'ordinateur
 seulement (`127.0.0.1`), pilotage désactivable, chaque action notée au Journal. **Fonction expérimentale** : à
 utiliser en connaissance de cause. Réglages à copier dans *Settings > Serveur MCP*. Une compétence Claude prête à
 l'emploi est fournie dans `docs/claude/ms41-simulator/SKILL.md`.
@@ -179,7 +215,7 @@ Garder les fichiers ensemble : le simulateur cherche `lib/` et `docs/` à côté
 | `LICENSE` | licence CC BY-NC-ND 4.0 (texte officiel) |
 
 Créés à l'usage à côté du jar : `docs/definitions/` (à créer soi-même, pour sa définition RomRaider),
-`data/eeprom/` (EEPROM simulées enregistrées, créé automatiquement) et `ms41_ecu_tool.log` (journal de MS41 ECU Tool).
+`data/eeprom/` (EEPROM simulées enregistrées, créé automatiquement), `logs/` (courbes exportées, journal des erreurs) et `ms41_ecu_tool.log` (journal de MS41 ECU Tool).
 
 ## Comment il a été fait
 
@@ -210,8 +246,9 @@ Le projet est suivi : je corrige les bugs et apporte des améliorations au fil d
 
 Vous êtes invités à **signaler un souci** (comportement inattendu, plantage, valeur qui paraît fausse) ou à
 **proposer une amélioration** : bouton **New issue**. Pour un bug, indiquer ce qui était attendu, ce qui s'est passé
-et de quoi le reproduire (moteur simulé, calibration, étapes) aide beaucoup — sans jamais joindre de full read, de
-labels ni de définition contenant des données BMW ou un numéro de châssis.
+et de quoi le reproduire (moteur simulé, calibration, étapes) aide beaucoup, ainsi que le contenu de *Aide > Journal des
+erreurs* s'il n'est pas vide. Ne jamais joindre de full read, de labels ni de définition contenant des données BMW ou un
+numéro de châssis.
 
 ## Soutenir le projet
 
@@ -230,4 +267,4 @@ utilisation, copie et partage **tels quels** autorisés en citant l'auteur ; **p
 dossier `lib/` gardent leurs propres licences (`lib/LICENCES_TIERS.txt`). Les fichiers fournis par l'utilisateur
 (full read, labels, définition) restent les siens.
 
-© Diolum.fr – [diolum.fr](https://diolum.fr)
+© Diolum.fr, [diolum.fr](https://diolum.fr)

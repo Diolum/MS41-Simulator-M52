@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MS41 Simulator – Guide utilisateur</title>
+<title>MS41 Simulator : guide utilisateur</title>
 <style>
   :root {
     --fond: #f6f7f9; --page: #ffffff; --texte: #1d2330; --doux: #5b6475; --trait: #dfe3ea;
@@ -33,6 +33,8 @@
   code, kbd { font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 0.88em;
               background: var(--code); padding: 1px 5px; border-radius: 4px; }
   kbd { border: 1px solid var(--trait); border-bottom-width: 2px; }
+  pre { background: var(--code); border: 1px solid var(--trait); border-radius: 6px; padding: 12px 16px; overflow-x: auto;
+        font-size: 13.5px; line-height: 1.5; max-width: 90ch; }
   .chapo { color: var(--doux); font-size: 17px; max-width: 78ch; }
   figure { margin: 18px 0 8px; }
   figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--trait); border-radius: 6px;
@@ -69,7 +71,7 @@
 <div class="cadre">
 <nav>
   <div class="titre">MS41 Simulator</div>
-  <div class="version">Guide utilisateur – version 1.0.5</div>
+  <div class="version">Guide utilisateur, version 1.1</div>
   <a href="#presentation">Présentation</a>
   <a href="#rapide">Démarrage rapide</a>
   <a href="#emploi">Mode d'emploi par onglet</a>
@@ -99,6 +101,7 @@
   <a class="sous" href="#capteurs">Capteurs</a>
   <a class="sous" href="#tables">Tables</a>
   <a class="sous" href="#moteur">Moteur virtuel</a>
+  <a class="sous" href="#debranche">Débrancher un capteur</a>
   <a class="sous" href="#cliquetis">Cliquetis</a>
   <a class="sous" href="#chronogrammes">Chronogrammes</a>
   <a class="sous" href="#courbes">Courbes</a>
@@ -112,10 +115,12 @@
   <a class="sous" href="#interruptions">Interruptions</a>
   <a class="sous" href="#kline">K-line</a>
   <a class="sous" href="#can">CAN</a>
+  <a class="sous" href="#can-script">Script de réponse CAN</a>
   <a class="sous" href="#ews">EWS</a>
   <a class="sous" href="#journal">Journal</a>
   <a href="#reglages">Moteur, banc et réglages</a>
   <a class="sous" href="#fenetremoteur">Fenêtre Moteur</a>
+  <a class="sous" href="#pieces">Pièces interchangeables</a>
   <a class="sous" href="#banc">Banc de puissance</a>
   <a class="sous" href="#contact">Contact, EEPROM</a>
   <a class="sous" href="#son">Son du moteur</a>
@@ -214,6 +219,7 @@ rubrique).</p>
 <ol>
   <li>Une fiche par moteur : lire ses caractéristiques, <i>Simuler ce moteur</i> pour le monter.</li>
   <li>Onglet <b>Personnalisé</b> : saisir cylindrée, remplissage, frottements, injecteurs, <i>Appliquer</i>, cocher <i>Simuler ce moteur</i> / <i>Monter ces injecteurs</i>. L'effet est immédiat, à suivre dans les Courbes.</li>
+  <li>Onglet <b>Pièces</b> : changer une pièce (carburant, pompe, filtre, collecteur, arbres à cames, volant, débitmètre, sondes…) ou en monter une usée. L'effet est immédiat, moteur en marche (<a href="#pieces">détail</a>).</li>
   <li>Régler la pression atmosphérique (ou l'altitude), la pression d'essence et le retard du VANOS dans les <i>Conditions</i>.</li>
 </ol>
 <p><b>Banc de puissance</b> (<a href="#banc">détail</a>)</p>
@@ -224,7 +230,8 @@ rubrique).</p>
 </ol>
 <p><b>Capteurs</b> (<a href="#capteurs">détail</a>)</p>
 <ol>
-  <li>Choisir un capteur dans la liste de gauche : sa fiche donne le principe, la référence BMW et les caractéristiques.</li>
+  <li>Choisir un capteur dans la liste de gauche : sa fiche donne le principe, le circuit d'entrée du calculateur, ce qui se passe quand on le débranche, la référence BMW et les caractéristiques.</li>
+  <li>L'<b>ohmmètre virtuel</b> de la fiche donne la résistance entre les broches, pour comparer avec une mesure sur une vraie pièce.</li>
   <li>Modifier ce qui est réglable (couronne et type du capteur de vilebrequin, bornes et loi du papillon, courbes de température et du débitmètre), puis <i>Appliquer</i>.</li>
   <li>La barre d'état affiche <b>CAPTEURS MODIFIÉS</b> tant que quelque chose diffère de l'origine ; <i>D'origine</i> ou <i>Tout remettre d'origine</i> annule.</li>
 </ol>
@@ -264,7 +271,7 @@ rubrique).</p>
 </ol>
 <p><b>Broches du CPU</b> et <b>Registres CPU</b> (<a href="#broches">broches</a>, <a href="#registres">registres</a>)</p>
 <ol>
-  <li>Dans les broches, repérer le signal par sa fonction sur la carte ou son numéro X6000 ; cocher « Broches utilisées par la carte seulement » pour alléger la liste.</li>
+  <li>Dans les broches, repérer le signal par sa fonction sur la carte ou son numéro sur le connecteur X1 du calculateur (88 broches, X6000 chez BMW) ; cocher « Broches utilisées par la carte seulement » pour alléger la liste.</li>
   <li>Double-clic sur une entrée : la bascule ; double-clic sur une entrée analogique AN0-AN9 : règle sa tension (utile pour tester un capteur sans le moteur virtuel).</li>
   <li>Dans les registres, suivre PC, pile, PSW et banques pendant un pas à pas.</li>
 </ol>
@@ -346,6 +353,8 @@ rubrique).</p>
 <ol>
   <li>Le tableau montre la dernière trame de chaque identifiant (DME1, DME2, DME4), décodée.</li>
   <li>Cocher <b>Autres calculateurs sur le bus</b> pour que les trames soient acquittées ; <b>Court-circuit CAN H / CAN L</b> provoque un bus-off.</li>
+  <li><b>Afficher les identifiants</b> : ne garder que ceux que l'on veut voir (<code>316, 500-5FF</code>). <b>Envoyer une trame</b> : un identifiant et ses octets, une fois ou à intervalle régulier.</li>
+  <li><b>Script de réponse</b> (à droite) : choisir un exemple, le modifier, <i>Lancer</i>. Il lit chaque trame et répond (<a href="#can-script">détail</a>).</li>
   <li>Pour une boîte automatique : cocher <b>Boîte automatique (EGS)</b>, régler le code de rapport et la réduction de couple, puis couper et remettre le contact (le calculateur ne détecte la boîte qu'à la mise sous tension).</li>
 </ol>
 <p><b>EWS</b> (<a href="#ews">détail</a>)</p>
@@ -377,7 +386,8 @@ rubrique).</p>
   <li><b>Désassemblage</b> du firmware autour de l'instruction courante.</li>
   <li><b>Registres CPU</b> : PC, IP, CSP, PSW, pile, banque de registres…</li>
   <li><b>Broches du CPU</b> : état de chaque broche, fréquence et rapport cyclique des signaux, tensions analogiques.</li>
-  <li><b>Onglets du bas</b> : chacun peut s'ouvrir dans sa propre fenêtre (double-clic sur l'onglet).</li>
+  <li><b>Onglets du bas</b> : chacun peut s'ouvrir dans sa propre fenêtre (double-clic sur l'onglet). La séparation entre le haut et
+      les onglets se déplace à la souris ; elle reste en place quand on change d'onglet et elle est retrouvée au lancement suivant.</li>
   <li><b>Barre d'état</b> : fichier chargé, format (brut / vue CPU), référence et index de la calibration.</li>
 </ol>
 
@@ -455,7 +465,7 @@ registres avec leur décodage (indicateurs du PSW, niveau d'interruption, pile, 
 <figure><img src="images/broches.png" alt="Panneau des broches du CPU"></figure>
 <p>Pour chaque broche : direction (E entrée / S sortie), latch, niveau, et pour les signaux qui changent leur
 <b>fréquence et rapport cyclique</b> (bobines, injecteurs, vanne de ralenti, VANOS…), avec la fonction et le
-numéro sur le connecteur X6000. <b>Double-clic</b> : bascule une entrée ou règle une tension AN0-AN9.
+numéro sur le connecteur X1 du calculateur (X6000 chez BMW). <b>Double-clic</b> : bascule une entrée ou règle une tension AN0-AN9.
 La liste contient <b>toutes les broches du SAB 80C166W</b> avec leur numéro sur le boîtier : ports P0 (bus) à P5, et
 broches spéciales (quartz, configuration du bus, reset, NMI, référence du convertisseur, alimentations). La colonne
 <i>Fonction CPU</i> donne la fonction prévue par la datasheet, la dernière colonne l'usage sur la carte ; les broches que la
@@ -511,15 +521,15 @@ instruction par instruction.</p>
       suspension et reprise de l'effacement, séquence invalide (SR4 et SR5). Pendant une opération, toute lecture rend le
       registre d'état (SR7 = 0) : le firmware l'interroge comme sur la voiture. Durées typiques de la famille 28F200BX :
       mot 8 µs, blocs de 16, 8 et 8 Ko 0,3 s, blocs de 96 et 128 Ko 0,6 s ; la case <i>Durées réelles…</i> les rend
-      instantanées si on la décoche. Tension de programmation <b>VPP commandée par P2.6</b> (sans elle : SR3 et erreur).
+      instantanées si on la décoche. Tension de programmation <b>VPP</b> : c'est le 12 V de la <b>broche 60 du connecteur</b>, que le CPU laisse passer par P2.6 ; sans l'un des deux : SR3 et erreur. La case <i>12 V de programmation sur la broche 60 de X1</i> permet de l'enlever.
       La ligne A13 de la puce est recalculée par le décodeur PLCC : adresse CPU = adresse puce XOR 0x4000 (colonnes
       <i>Puce</i> et <i>CPU</i> de la vue).</li>
   <li><b>Broche WE#</b> : reliée au signal WR# du CPU, active par défaut. La case <i>Broche WE# active</i> la
       déconnecte (patte relevée) : WE# reste à 1, plus aucune commande ni donnée n'atteint la flash, le calculateur
       ne peut plus ni la programmer ni l'effacer (MS41 ECU Tool voit l'échec de l'effacement) ; le compteur
       d'écritures bloquées s'affiche en bas de la vue.</li>
-  <li><b>Pas émulé</b> : RP# (non relevée, supposée à Vcc), verrouillage du bloc de démarrage, programmation pendant la
-      suspension, endurance. Boîtier et numéros de broche non relevés sur la carte (signaux seulement).</li>
+  <li><b>Pas émulé</b> : verrouillage du bloc de démarrage (RP# est reliée à VPP : elle monte à 12 V en programmation, ce
+      qui le déverrouille), programmation pendant la suspension, endurance.</li>
   <li><b>Programmer la flash</b> : comme sur la voiture, par la K-line avec <a href="#ecutool">MS41 ECU Tool</a>, ou
       directement dans la vue (double-clic, <i>Charger…</i>). <i>Fichier &gt; Enregistrer le binaire modifié…</i> récupère le
       résultat dans un fichier.</li>
@@ -534,7 +544,7 @@ instruction par instruction.</p>
       contenu quelconque ; le firmware l'initialise).</li>
   <li><b>Pas émulé</b> : temps d'accès, conservation sans alimentation (le contenu est perdu quand le calculateur
       s'éteint, voir <a href="#contact">Contact</a>).</li>
-  <li><b>Brochage</b> : standard 6264, 28 broches (CE2 non relevé sur la carte).</li>
+  <li><b>Brochage</b> : standard 6264, 28 broches (sur le schéma de la carte, la broche 26, CE2, n'est reliée à rien).</li>
 </ul>
 
 <h3 id="puce-plcc">Décodeur d'adresse PALCE16V8 (U22)</h3>
@@ -545,7 +555,9 @@ mémoire qui en découle (flash, CAN 0xD000-0xD7FF, RAM 0xD800-0xF7FF, zones san
 <ul>
   <li><b>Émulé</b> : les quatre équations relevées sur la puce : sélection de la flash, ligne A13 de la flash (recalculée),
       sélection du CAN, sélection de la RAM.</li>
-  <li><b>Pas émulé</b> : broches 1, 9, 12, 17, 18 et 19 (sans effet sur la carte), temps de propagation.</li>
+  <li><b>Autres broches</b> : la vitesse de roue arrière entre par la broche 1 et ressort par la broche 12 vers P2.10 du CPU ;
+      la broche 17 va à l'adresse A17 de la flash (inutilisée sur cette puce).</li>
+  <li><b>Pas émulé</b> : ce passage de la vitesse de roue par la puce (le simulateur l'applique directement à P2.10), temps de propagation.</li>
 </ul>
 <p><b>Équations modifiables</b> : les quatre sorties (broches 16, 15, 14, 13) s'écrivent avec les entrées <code>I1</code> à
 <code>I8</code> (I1 = A16, I2 = A14, I3 = A15, I4 = A12, I5 = A13, I6 = A11, I7 = A17, I8 tenue à 1), <code>/</code> pour « non »,
@@ -599,7 +611,9 @@ EWS et surveille les étages de sortie.</p>
       (message 0x10A). Défauts injectables sur chaque étage.</li>
   <li><b>Vue Matériel &gt; Satellite U3</b> : broches et entrées en direct, cases pour la demande de clim, le pressostat,
       EWS2, le capteur de pression et la présence du satellite, injection d'un défaut sur un des 24 étages. Les puces
-      annexes (U13 / U14 tampons d'entrée, U25 cliquetis, U24 arbre à cames) y sont décrites. La ligne « Volet
+      annexes (U13 / U14 tampons d'entrée, U25 cliquetis, U24 arbre à cames) y sont décrites. Le câblage suit le schéma
+      complet de la carte : chaque étage est donné avec son boîtier, sa broche du connecteur et la puce qui le commande
+      (le satellite, ou le CPU pour les injecteurs, le ralenti, le VANOS, les relais et le voyant). La ligne « Volet
       d'échappement » montre l'ordre du calculateur pour le <a href="#son">volet du silencieux de la 328i</a>.</li>
   <li><b>Où le voir</b> : fiches de l'onglet <a href="#capteurs">Capteurs</a> (température d'air, cliquetis, clim),
       <a href="#cliquetis">Cliquetis</a>, onglet <a href="#ews">EWS</a> ; panne simulée « Satellite ST9 débranché » (code 100).</li>
@@ -622,11 +636,16 @@ direct pendant l'exécution (la couleur s'estompe en 2 s). <b>Clic droit</b> sur
 <figure><img src="images/capteurs.png" alt="Onglet Capteurs, fiche du vilebrequin avec le dessin de la couronne"></figure>
 <p>L'onglet <b>Capteurs</b> décrit le matériel qui transforme une grandeur physique en signal pour le calculateur, et
 permet de le modifier pour simuler un autre capteur. Les valeurs en direct et les courbes ne sont pas ici : elles sont
-dans l'onglet Moteur virtuel et dans les Courbes. Quinze fiches à gauche : vilebrequin (couronne PMH), arbre à cames,
+dans l'onglet Moteur virtuel et dans les Courbes. Seize fiches à gauche : vilebrequin (couronne PMH), arbre à cames,
 débitmètre HFM, papillon (potentiomètre), température moteur, température d'air, vitesse véhicule, sondes lambda,
-capteurs de cliquetis, retour d'allumage, batterie, vanne de ralenti, injecteurs, arbres à cames, pression de clim. Chaque fiche donne :</p>
+capteurs de cliquetis, retour d'allumage, batterie, vanne de ralenti, VANOS, injecteurs, arbres à cames, pression de clim. Chaque fiche donne :</p>
 <ul>
   <li>le <b>principe</b> du capteur et son chemin jusqu'au calculateur (broche, entrée analogique ou satellite) ;</li>
+  <li>son <b>entrée</b> : broches du connecteur X1, circuit de la carte (résistances de rappel, ponts, mise en forme) et ce
+      que lit le calculateur quand le capteur est <b>débranché</b> ;</li>
+  <li>un <b>ohmmètre virtuel</b> pour le papillon, les sondes de température, les sondes lambda, la batterie, l'arbre à cames,
+      le VANOS et les injecteurs : résistance entre les broches et tension vue par le calculateur, à côté de ce qui a été
+      relevé sur de vraies pièces. Un curseur fait varier l'ouverture, la température ou la tension ;</li>
   <li>sa <b>référence</b> et ses <b>caractéristiques</b>. Les références BMW des pièces du M52 (et
       du M3 US S52 quand elle diffère) sont pré-remplies avec les caractéristiques publiées par les catalogues de pièces
       et les fabricants (par exemple capteur de vilebrequin 12141703277 à effet Hall, débitmètre Siemens 5WK9600,
@@ -646,7 +665,8 @@ au régime du démarreur.</p>
 <figure><img src="images/capteurs_papillon.png" alt="Fiche du papillon : bornes et loi du potentiomètre"></figure>
 <p><b>Papillon</b> : tension papillon fermé et grand ouvert, et loi du potentiomètre : <b>linéaire</b>,
 <b>logarithmique</b> (10 % de la course électrique à mi-course) ou <b>anti-logarithmique</b> ; le graphique montre
-la tension selon l'ouverture. <b>Vitesse véhicule</b> : impulsions par km. <b>Débitmètre, températures moteur et d'air</b> :
+la tension selon l'ouverture. Les valeurs d'origine (0,63 V fermé, 4,45 V grand ouvert) viennent d'une piste mesurée à l'ohmmètre :
+4 kΩ de bout en bout, curseur à 11 % de la piste papillon fermé et à 89 % grand ouvert. <b>Vitesse véhicule</b> : impulsions par km. <b>Débitmètre, températures moteur et d'air</b> :
 la courbe du capteur dans un tableau modifiable (ajouter / retirer des points ; la grandeur physique doit croître
 strictement), et la tension du débitmètre sans débit. Les courbes d'origine viennent de la calibration ID41, qui
 décrit les capteurs montés par BMW.</p>
@@ -724,20 +744,45 @@ conservés).</p>
       le collecteur est assez chaud (post-combustion). La case <b>Air secondaire en état de marche</b>, décochée, simule
       une pompe ou une vanne en panne. Ligne <b>Air secondaire</b> des lectures : relais, vanne et débit soufflé. Les
       cartos européennes (ID41) ne commandent jamais l'air secondaire.</li>
-  <li><b>Pannes simulées</b> : capteur coupé (vilebrequin, came, débitmètre, papillon, température, sondes lambda,
-      vitesse, retour d'allumage), défaut matériel du HFM, signaux ABS/ASC, satellite débranché, EEPROM absente,
-      EWS muet ou d'une autre voiture, <b>VANOS bloqué</b> au repos ou en avance (code 212). Utile pour provoquer les codes défaut.</li>
+  <li><b>Pannes simulées</b> : capteurs débranchés (vilebrequin, came, débitmètre ou un seul de ses fils, papillon, température
+      moteur, température d'air, sondes lambda, vitesse, retour d'allumage), actionneurs débranchés (VANOS, vanne de ralenti, un injecteur,
+      une bobine), défaut matériel du débitmètre, signaux ABS/ASC, satellite débranché, EEPROM absente, EWS muet ou d'une autre voiture,
+      <b>VANOS bloqué</b> au repos ou en avance (code 212). Chaque entrée prend la tension que lui donne la carte : voir
+      <a href="#debranche">Débrancher un capteur</a>.</li>
   <li><b>Cliquetis</b> (sous les capteurs) : carburant (91, 95, 98 ou 100 RON), cliquetis naturel du moteur, cliquetis
       provoqué sur un cylindre ou sur tous (intensité en multiple du bruit du moteur, fréquence en % des cycles),
       capteur 1 (cylindres 1-2-3) ou capteur 2 (cylindres 4-5-6) débranché. Voir <a href="#cliquetis">Cliquetis</a>.</li>
   <li><b>Valeurs du moteur et lectures du firmware</b>, côte à côte : régime, air, lambda, température, avance,
-      vanne de ralenti, VANOS, compte-tours, relais, voyant, compresseur de clim, défauts actifs, couple, air secondaire…</li>
+      vanne de ralenti, VANOS, compte-tours, relais, voyant, compresseur de clim, défauts actifs, couple, air secondaire…
+      Avec les calibrations européennes ID41 et ID59, le voyant moteur reste « ALLUMÉ » sans qu'il y ait de défaut : elles
+      l'allument au contact, puis ne s'en occupent plus. Avec les américaines, il s'éteint au démarrage.</li>
   <li><b>Diagnostic</b> en clair : « le moteur tourne », ou ce qui l'en empêche (antidémarrage, synchronisation perdue,
       pas d'injection, mélange noyé, démarreur relâché trop tôt…).</li>
   <li><b>Actionneurs par cylindre</b>, mesurés sur les broches : durée d'injection, fin d'injection, charge de bobine,
       avance, lambda du dernier cycle, nombre de combustions, et pour le cliquetis : marge à la limite de cliquetis,
       nombre de combustions cliquetantes, niveau mesuré par le capteur, retard décidé par le firmware.</li>
 </ol>
+
+<h4 id="debranche">Débrancher un capteur ou un actionneur</h4>
+<p>Une entrée débranchée ne tombe pas forcément à 0 V : elle prend la tension que lui donne la carte, d'après son schéma.
+Le firmware réagit ensuite tout seul, le simulateur n'invente aucun mode de secours.</p>
+<table>
+  <tr><th>Débranché</th><th>Broches X1</th><th>Ce que voit le calculateur</th><th>Code</th><th>Effet sur le moteur</th></tr>
+  <tr><td>Débitmètre (connecteur)</td><td>7, 8</td><td>plus rien ne tient la masse du capteur : l'entrée de défaut <code>P1.10</code> passe à 1, <code>AN4</code> tombe à 0,05 V</td><td>8, tout de suite</td>
+      <td>le moteur trébuche (vers 600 tr/min) puis se stabilise ; la charge est calculée avec le papillon et le régime</td></tr>
+  <tr><td>Débitmètre, fil de signal seul</td><td>8</td><td><code>AN4</code> à 0,05 V mais <code>P1.10</code> à 0 : le calculateur croit d'abord à un débit nul</td><td>8, plus tard</td><td>le moteur cale, puis redémarre en secours</td></tr>
+  <tr><td>Papillon</td><td>12, 42, 44</td><td>R82 (100 kΩ) tire l'entrée au 5 V : pleine échelle</td><td>12</td><td>angle de remplacement calculé avec le débit d'air</td></tr>
+  <tr><td>Température moteur</td><td>10, 39</td><td>rappel de 824 Ω : pleine échelle (moins de -40 °C)</td><td>10</td><td>valeur de remplacement</td></tr>
+  <tr><td>Température d'air</td><td>14, 39</td><td>rappel R88 de 2,49 kΩ : octet 255 du satellite</td><td>14</td><td>valeur de remplacement</td></tr>
+  <tr><td>Sondes lambda</td><td>75, 76</td><td>rappel de 30,1 kΩ : tension d'un mélange pauvre, chauffage en circuit ouvert</td><td>25, 55</td><td>plus de régulation de mélange</td></tr>
+  <tr><td>Vilebrequin</td><td>40, 48, 83</td><td>plus de fronts</td><td>83</td><td>arrêt, pas de redémarrage</td></tr>
+  <tr><td>Arbre à cames</td><td>43, 64, 65</td><td>plus de fronts</td><td>65</td><td>le moteur tourne ; injection en parallèle au démarrage suivant</td></tr>
+  <tr><td>Vitesse</td><td>15</td><td>niveau fixe, vitesse nulle</td><td></td><td>après environ 5 s à forte charge, le calculateur limite le régime (5248 tr/min sur l'ID41)</td></tr>
+  <tr><td>VANOS</td><td>21</td><td>étage de sortie ouvert</td><td>21</td><td>arbre d'admission au repos : moins de couple entre environ 1500 et 5000 tr/min</td></tr>
+  <tr><td>Vanne de ralenti</td><td>27, 53</td><td>étages de sortie ouverts</td><td>27, 53</td><td>le ressort la laisse entrouverte, le ralenti n'est plus réglé</td></tr>
+  <tr><td>Injecteur 1 à 6</td><td>6, 5, 22, 24, 33, 23</td><td>étage de sortie ouvert</td><td>numéro de la broche</td><td>le cylindre ne reçoit plus d'essence</td></tr>
+</table>
+<p>Débrancher un connecteur prend un peu de temps, comme à la main : la masse et le signal du débitmètre se coupent sur environ 0,15 s (durée supposée).</p>
 
 <h4 id="cliquetis">Cliquetis</h4>
 <figure><img src="images/cliquetis.png" alt="Cliquetis au 91 RON, pleine charge à 3000 tr/min : retard du firmware en dents de scie"></figure>
@@ -798,7 +843,7 @@ vanne de ralenti se fermer, puis la coupure d'injection en décélération (lamb
 <h3 id="pseudocode">Pseudocode</h3>
 <figure><img src="images/pseudocode.png" alt="Onglet Pseudocode : FaultDetection_MasterDispatcher structuree, avec niveaux de confiance"></figure>
 <p>L'onglet <b>Pseudocode</b> traduit une fonction du firmware en pseudo-C, ligne par ligne, avec l'instruction d'origine à
-droite. Il est produit par le désassembleur du simulateur (pas par IDA). Saisir une adresse ou un label, ou utiliser
+droite. Il est produit par le désassembleur du simulateur. Saisir une adresse ou un label, ou utiliser
 <b>Fonction du PC</b> (la fonction en cours d'exécution) ou <b>Ligne du désassemblage</b> (la ligne sélectionnée en haut),
 ou cliquer dans la <b>liste des fonctions</b> à gauche (filtre par nom ou adresse) : fonctions du fichier de labels et
 toutes les cibles d'appel trouvées dans le code (la liste existe aussi sans labels, avec des noms <code>sub_xxxxx</code>) ;
@@ -828,7 +873,7 @@ les conditions ne comptent plus comme lignes).</p>
 
 <h3 id="graphe">Graphe</h3>
 <figure><img src="images/graphe.png" alt="Onglet Graphe : graphe de flot de la boucle principale, bloc du PC surligne"></figure>
-<p>L'onglet <b>Graphe</b> montre une fonction comme la vue graphe d'IDA : un rectangle par bloc de base (suite
+<p>L'onglet <b>Graphe</b> montre une fonction sous forme de graphe : un rectangle par bloc de base (suite
 d'instructions sans saut), relié à ses successeurs. Flèche <b>verte</b> : saut pris ; <b>rouge</b> : saut non pris (on
 continue à l'instruction suivante) ; <b>bleue</b> : passage sans condition. L'instruction responsable du saut est surlignée dans son bloc : en <b>vert</b> pour un saut
 conditionnel (la flèche verte va là où elle saute, la rouge est le cas où elle ne saute pas ; en pseudocode, c'est la
@@ -982,6 +1027,51 @@ Options :</p>
       ne détecte la boîte que dans la demi-seconde qui suit la mise sous tension : cocher, puis couper et remettre le
       contact. Décocher ensuite : message absent, code 217. Les codes 216 et 219 existent dans le firmware mais leur
       pas d'anti-rebond vaut 0 dans la calibration ID41 : ils ne sont jamais mémorisés.</li>
+  <li><b>Afficher les identifiants</b> : liste en hexadécimal, avec des plages (<code>316, 43F, 500-5FF</code>) ; vide = tous.</li>
+  <li><b>Envoyer une trame</b> : identifiant et octets en hexadécimal, une fois ou toutes les <i>n</i> ms. Le tableau dit d'où vient
+      chaque trame (calculateur, envoyée à la main, script) et si le calculateur l'a prise ou ignorée : il ne prend que les
+      identifiants pour lesquels son contrôleur a un objet de réception.</li>
+</ul>
+
+<h4 id="can-script">Script de réponse</h4>
+<figure><img src="images/can_script.png" alt="Onglet CAN : tableau des trames à gauche, script de réponse et console à droite"></figure>
+<p>Quand un firmware (modifié ou non) envoie une commande et attend une réponse, un petit script joue le rôle de l'autre
+calculateur. Le langage est un <b>C simplifié</b>, écrit comme un programme Arduino :</p>
+<pre>const int COMMANDE = 0x600;
+
+void setup() {
+  filter(COMMANDE);                     // ne recevoir que cet identifiant
+}
+
+void onReceive() {
+  int valeur = readBE(1);               // octets 1 et 2, poids fort en premier
+  if (data[0] == 0x01 &amp;&amp; valeur &lt; 2000) {
+    valeur = valeur * 2;
+    send(0x608, 0x81, highByte(valeur), lowByte(valeur));
+  } else if (bitRead(data[0], 7) || valeur == 0) {
+    send(0x608, 0x7F);
+  }
+}</pre>
+<table>
+  <tr><th>Besoin</th><th>Écriture</th></tr>
+  <tr><td>Filtrer par identifiant</td><td><code>filter(0x316, 0x329)</code> dans <code>setup()</code>, ou <code>if (id == 0x316)</code></td></tr>
+  <tr><td>Lire le contenu</td><td><code>data[0]</code> à <code>data[7]</code>, <code>len</code>, <code>readLE(i)</code> et <code>readBE(i)</code> pour une valeur de 16 bits</td></tr>
+  <tr><td>Bits et octets</td><td><code>&amp; | ^ ~ &lt;&lt; &gt;&gt;</code>, <code>bitRead</code>, <code>bitWrite</code>, <code>bitSet</code>, <code>bitClear</code>, <code>highByte</code>, <code>lowByte</code>, <code>word</code></td></tr>
+  <tr><td>Calculer</td><td><code>+ - * / %</code>, <code>map</code>, <code>min</code>, <code>max</code>, <code>constrain</code>, <code>round</code>…, entiers et nombres à virgule</td></tr>
+  <tr><td>Comparer, combiner</td><td><code>== != &lt; &gt; &lt;= &gt;=</code> ; <code>&amp;&amp;</code>, <code>||</code>, <code>!</code> ou <code>and</code>, <code>or</code>, <code>not</code> ; <code>if</code>, <code>else</code>, <code>switch</code></td></tr>
+  <tr><td>Répondre</td><td><code>send(0x43F, 0, 3)</code> tout de suite, <code>sendLater(20, 0x43F, 1)</code> dans 20 ms, <code>if (every(100)) send(...)</code> dans <code>loop()</code></td></tr>
+  <tr><td>Voir ce qui se passe</td><td><code>println("valeur ", x)</code> écrit dans la console</td></tr>
+</table>
+<ul>
+  <li><b>Vérifier</b> cherche les erreurs sans lancer ; <b>Lancer</b> (ou <kbd>Ctrl</kbd> + <kbd>Entrée</kbd>) compile et démarre ;
+      <b>Exemples</b> en propose quatre ; <b>Aide du langage</b> donne la référence complète. Le texte est gardé d'un lancement à
+      l'autre, mais un script ne démarre jamais tout seul.</li>
+  <li>Pour l'essayer sans firmware modifié : <i>Envoyer une trame</i> tient lieu de commande, elle passe dans <code>onReceive()</code>
+      comme celles du calculateur.</li>
+  <li>Pendant qu'il tourne, le script compte comme un calculateur branché sur le bus : il acquitte les trames.</li>
+  <li><b>Sécurité</b> : le script n'a accès qu'au bus CAN simulé et à sa console, à aucun fichier, ni au réseau, ni à l'ordinateur, ni à la
+      mémoire du calculateur. Il est arrêté s'il boucle sans fin ou se trompe (indice hors d'un tableau, division par zéro), et le
+      nombre de trames en attente et de lignes de console est limité.</li>
 </ul>
 
 <h3 id="ews">EWS (antidémarrage)</h3>
@@ -1029,7 +1119,7 @@ Sa position est mémorisée.</p>
       masses, plage du VANOS, calage de l'échappement, régime de ralenti…). Les arbres à cames sont pris comme le jeu
       Schrick 252/244 donné équivalent au S52 US (hypothèse) : les 252° / 244° comptent des rampes longues, la fiche Schrick
       donne 219° / 206° à 1 mm de levée ; le simulateur utilise donc les durées équivalentes 235° / 222° (son modèle atteint
-      1 mm 8° après l'ouverture), soit un croisement au ralenti proche du M52. Sur une fiche : <i>Simuler ce moteur</i> (avec ses injecteurs
+      1 mm 8° après l'ouverture). De même, les 228° du M52 valent environ 191° à 1 mm, soit 207° dans le modèle. Sur une fiche : <i>Simuler ce moteur</i> (avec ses injecteurs
       d'origine) ou <i>Copier dans Personnalisé</i> comme point de départ.</li>
   <li><b>Conditions</b>, valables pour tous les moteurs : <b>pression atmosphérique réelle</b> (en hPa, ou par l'altitude,
       les deux sont liées) et <b>pression d'essence</b> (régulateur). La densité de l'air qui en résulte (avec la température
@@ -1042,8 +1132,8 @@ Sa position est mémorisée.</p>
   <li><b>Moteur</b> : cylindrée, taux de compression (rendement du cycle), remplissage en % de celui du M52 d'origine
       (arbres à cames, admission, culasse…), frottements, inertie du vilebrequin et du volant (volant allégé :
       le régime monte plus vite), <b>collecteur d'admission</b> (M52 d'origine, identique sur B20/B25/B28, ou collecteur
-      de M50B25 : conduits de 30 cm de 55 × 25 mm, comme le port de la culasse, au lieu de 45 × 23 mm ; environ +7 kW vers
-      6000 tr/min et −2 % de couple vers 2500-3000 tr/min sur un B28), couple et puissance de référence pour comparer au banc.</li>
+      de M50B25 : conduits de 55 × 25 mm, comme le port de la culasse, au lieu de 45 × 23 mm ; gain en haut, perte en bas,
+      calés sur un essai publié), couple et puissance de référence pour comparer au banc.</li>
   <li><b>Injecteurs</b> : débit statique (cm³/min à 3 bar, fiche du fabricant) et courbe de temps mort selon la tension
       (courbes Bosch 415 / 440 en point de départ, ±10 %). La ligne du bas indique le décalage de mélange attendu par
       rapport aux injecteurs prévus par la cartographie : par exemple, des injecteurs de 300 cm³/min sur une cartographie
@@ -1066,6 +1156,22 @@ depuis l'échappement) passent moins bien que l'écoulement normal : leur coeffi
 combustion reste stable jusqu'à ~27 % de gaz brûlés. Les logiciels récents (ID12 M3, ID42, ID60) engagent le VANOS
 au ralenti moteur froid juste après le démarrage : le moteur virtuel le supporte maintenant.</p>
 
+<h4 id="pieces">Pièces interchangeables</h4>
+<figure><img src="images/moteur_pieces.png" alt="Fenêtre Moteur, onglet Pièces"><figcaption>Onglet Pièces.</figcaption></figure>
+<p>L'onglet <b>Pièces</b> monte d'autres pièces sur le moteur simulé, neuves, modifiées ou usées. Une pièce ne change que
+des grandeurs physiques (courbe, section de passage, pression, inertie…) : le calculateur ne sait pas ce qui est monté, il ne
+voit que ses broches. Une ligne à droite dit d'où vient la valeur ; « hypothèse » quand aucune mesure n'a été trouvée.</p>
+<table>
+  <tr><th>Groupe</th><th>Emplacements</th></tr>
+  <tr><td>Essence</td><td>carburant (SP95, SP95-E10, SP98, 91 et 100 RON, E85), pompe, régulateur de pression, état des injecteurs</td></tr>
+  <tr><td>Admission</td><td>filtre à air, boîtier papillon, vanne de ralenti, étanchéité (prise d'air), collecteur (M52 ou M50B25)</td></tr>
+  <tr><td>Moteur et échappement</td><td>arbres à cames (M52, S52, Schrick 264/256), VANOS, ligne d'échappement, volant, thermostat, état du moteur</td></tr>
+  <tr><td>Capteurs</td><td>débitmètre (328i, 320i, encrassé), capteur de papillon, sondes de température d'eau et d'air, sondes lambda</td></tr>
+</table>
+<p>Ordres de grandeur au banc virtuel, M52B28 et cartographie d'origine : collecteur M50B25 +4 % de puissance, arbres à cames S52 +7 %, Schrick 264/256 +7 % (couple −3 %), silencieux race +2 %, filtre encrassé −8 %, pompe fatiguée −10 %, moteur fatigué −11 %, E85 sans changer la cartographie −12 % (couple −17 %).</p>
+<p>La ligne d'échappement choisie ici est aussi celle qu'on entend (Settings &gt; Échappement). <i>Tout remettre d'origine</i> remonte
+toutes les pièces d'origine ; le choix est gardé d'un lancement à l'autre.</p>
+
 <h3 id="banc">Banc de puissance</h3>
 <p>Ouvert par le bouton <b>Banc de puissance…</b> de l'onglet Moteur virtuel, ou par <i>Outils &gt; Banc de puissance</i>.
 Un frein à courants de Foucault virtuel tient le régime demandé : moteur stabilisé, le couple de freinage est égal au
@@ -1084,7 +1190,9 @@ couple du moteur ; c'est ce que mesure le banc. Le firmware ne sait rien du banc
       tracées en pointillés orange. On entend tout le tir. Pendant une montée continue, le calculateur ne voit pas exactement
       la même chose qu'en paliers (enrichissement, avance) : les deux mesures peuvent différer de quelques %.</li>
   <li><b>Régime tenu</b> : mesure manuelle à un régime et une ouverture de papillon choisis (le papillon se règle pendant
-      la mesure) ; couple, puissance en kW et en ch affichés en direct. <i>Relâcher le frein</i> rend le moteur libre.</li>
+      la mesure) ; couple, puissance en kW et en ch affichés en direct. <i>Relâcher le frein</i> rend le moteur libre. Les roues tournent sur les rouleaux : la vitesse du véhicule
+      suit le régime, sauf si une vitesse est déjà réglée. Sans signal de vitesse, le calculateur croirait le capteur en panne après
+      quelques secondes de charge et couperait l'injection au-dessus de 5250 tr/min.</li>
   <li><b>Options</b> : l'<b>estimation d'après les tables</b> (voir ci-dessous) et son rendement effectif ; <i>Garder comme
       référence</i> fige la courbe en gris pour comparer après une modification (cartographie, injecteurs, VANOS,
       altitude…) ; <i>Exporter CSV</i> enregistre les points mesurés et l'estimation.</li>
@@ -1102,7 +1210,7 @@ rien), puis couple = 6 cylindres × essence brûlée × 43 MJ/kg × rendement ef
 d'injection des tables sont données pour information. C'est une estimation : l'air vient de la table alpha-N, qui est la valeur
 de repli du mode dégradé (débitmètre en panne), volontairement grossière : elle sous-estime le remplissage réel
 d'environ 7 % entre 2000 et 4500 tr/min. À 4000 tr/min l'estimation donne environ 80 % du couple mesuré au banc virtuel.</p>
-<p>Au banc virtuel, le M52B28 donne environ 290 N·m et 142 kW maxi à 20 °C (constructeur 280 N·m et 142 kW). Le moteur virtuel respire selon son propre
+<p>Au banc virtuel, le M52B28 donne environ 282 N·m et 141 kW maxi à 20 °C (constructeur 280 N·m et 142 kW). Le moteur virtuel respire selon son propre
 modèle physique (papillon, vanne de ralenti, collecteur, renouvellement de la charge calculé avec le calage réel des arbres à cames) : modifier la cartographie change ce que le calculateur
 commande, pas la façon dont le moteur respire.</p>
 
@@ -1122,31 +1230,35 @@ enregistrer sous un autre nom, charger une EEPROM maintenant, ou l'effacer. Un c
 remise du contact.</p>
 
 <h3 id="son">Son du moteur (menu Settings)</h3>
-<p>Le moteur virtuel s'entend : le son est synthétisé en direct à partir de ce que fait le moteur, pas d'un
-enregistrement. C'est un <b>modèle physique de la ligne d'échappement</b> : dans chaque tube, une onde de pression descend
-et une autre remonte, avec leur temps de parcours et leurs réflexions.</p>
+<p>Le moteur virtuel s'entend : le son est calculé en direct à partir de ce que fait le moteur. Aucun enregistrement
+n'est joué.</p>
+<p>Chaque ligne d'échappement répond à sa façon quand <b>un seul cylindre</b> lâche sa bouffée : un coup, puis les
+résonances des tubes et du silencieux, qui s'éteignent en moins d'un dixième de seconde. Cette réponse, l'<b>empreinte</b> de
+la ligne, a été mesurée sur des enregistrements de 328i E36, cylindre par cylindre et à plusieurs régimes. Dans le simulateur,
+chaque cylindre du moteur virtuel déclenche la sienne quand il ouvre sa soupape d'échappement. À 3000 tr/min, 150 bouffées par
+seconde s'additionnent et donnent le son du six cylindres.</p>
 <ul>
-  <li><b>Chaque cylindre</b> (ordre 1-5-3-6-2-4) envoie sa bouffée à l'ouverture de la soupape : front raide de la vidange,
-      puis refoulement par le piston. Elle est d'autant plus forte que le cylindre était rempli ; un cylindre qui ne brûle
-      pas ne donne qu'une bouffée d'air faible : on entend les ratés et les coupures d'injection.</li>
-  <li><b>Six primaires</b> de 32 mm (0,60 m en moyenne, longueurs inégales), <b>deux collecteurs 3-en-1</b> (bancs 1-2-3 et
-      4-5-6), <b>deux tubes de 63 mm</b>, puis selon l'échappement choisi : réunion en un tube avec catalyseurs (origine),
-      croisement en X, ou deux tubes séparés.</li>
-  <li><b>Silencieux</b> : chambres de détente et absorption des aigus ; celui d'origine s'ouvre quand le débit des gaz
-      augmente (ralenti sourd, son plus clair en charge).</li>
-  <li><b>Sortie</b> : le bout ouvert renvoie le grave dans la ligne, ce qui crée ses résonances. Elles montent quand
-      l'échappement chauffe, parce que la vitesse du son suit la température des gaz.</li>
-  <li><b>Irrégularités</b> : petits écarts entre cylindres et d'un cycle à l'autre, marqués au ralenti et presque nuls en
-      pleine charge. Le bruit du jet de gaz suit le débit : il n'y a pas de souffle continu.</li>
-  <li><b>Admission</b> : aspirations des cylindres dans le collecteur d'admission, audibles papillon ouvert.</li>
-  <li><b>Sortie stéréo</b> : le son est placé dehors, derrière la voiture (rebonds du sol et d'une paroi).</li>
+  <li><b>Charge</b> : l'empreinte n'est pas la même au ralenti, en pleine charge et au lever de pied (injection coupée). Le
+      passage de l'une à l'autre suit le remplissage réel de chaque cylindre.</li>
+  <li><b>Deux bancs</b> : les cylindres 1-2-3 et 4-5-6 n'ont pas le même chemin jusqu'à la sortie. C'est ce qui donne le
+      grondement du six cylindres, à la moitié de la fréquence d'allumage : marqué sur l'origine et la ligne race, presque absent avec
+      le X-pipe, qui mélange les deux bancs.</li>
+  <li><b>Cylindre éteint</b> : un cylindre sans étincelle ou sans injection (bobine ou injecteur débranché, par exemple) laisse un
+      trou net à sa place dans le rythme, tous les deux tours de vilebrequin. Après avoir rebranché une bobine, le trou reste une
+      dizaine de secondes : le calculateur a coupé l'injecteur de ce cylindre en voyant le défaut d'allumage, et il attend avant de le
+      rouvrir.</li>
+  <li><b>Irrégularités</b> : la force et l'instant de chaque bouffée varient d'un cycle à l'autre comme sur le vrai moteur,
+      beaucoup au ralenti, très peu en charge.</li>
+  <li><b>Sortie stéréo</b> : le son est placé dehors, derrière la voiture, avec quelques échos très faibles.</li>
 </ul>
-<p>Le niveau est resserré comme par un micro : le ralenti reste présent, même sur un haut-parleur d'ordinateur, et la
-pleine charge ne sature pas.</p>
-<p><b>Démarreur</b> : grondement grave du moteur électrique (environ 11 tours d'induit par tour de vilebrequin, ≈ 75 Hz),
-qui ralentit à chaque compression (trois par tour). Une fois le moteur lancé, la roue libre du pignon décroche : le démarreur
-tourne seul à sa vitesse libre tant qu'on le garde. <b>Raté</b> : le cylindre qui ne brûle pas ne donne qu'un souffle sourd, on entend le trou dans
-le rythme.</p>
+<p>Sur une vraie voiture, l'écart de volume entre le ralenti et la pleine charge est énorme. Il est réduit ici pour que le
+ralenti reste présent, même sur un haut-parleur d'ordinateur, sans que la pleine charge sature.</p>
+<p>Le son suit le moteur simulé avec environ 0,15 s de retard. Chaque bouffée est jouée à l'instant exact où la simulation l'a produite,
+quel que soit le rythme de la carte son. Si l'ordinateur n'arrive pas à tenir le temps réel, le dernier cycle du moteur est rejoué, sans trou.
+Si le programme entier est arrêté un instant et que le son se coupe, sa réserve s'allonge pour que cela ne se reproduise pas.</p>
+<p><b>Démarrage</b> : le lanceur, puis l'entraînement du moteur, dont le bruit suit chaque compression (trois par tour). Les
+bouffées graves arrivent quand les cylindres ont aspiré de l'air. Les premières combustions sont fortes et irrégulières, puis
+le moteur se calme et descend vers son ralenti.</p>
 <p><b>Pops au lever de pied</b> : en décélération, le calculateur coupe l'injection ; le carburant resté sur les parois
 continue d'arriver dans les cylindres sans brûler, avec de l'air. Si le collecteur est assez chaud (au moins 620 °C entre les
 gaz et la paroi), ce mélange s'enflamme par moments. La température de l'échappement est simulée par banc : gaz au collecteur (≈ 450 °C au
@@ -1157,34 +1269,33 @@ sans bruit ; il faut une charge qui ne brûle pas (coupure d'injection au lever 
 pédale comme par le câble (≈ 0,1 s pour toute la course), même si on déplace le curseur d'un coup.
 Les deux températures sont dans les Courbes.</p>
 <figure><img src="images/menu_settings.png" alt="Menu Settings"></figure>
-<p>Menu <b>Settings</b> : <b>Mute</b> coupe le son (le choix est gardé d'un lancement à l'autre) ; <i>Volume du moteur</i> ; <a href="#theme">Thème</a> ;
+<p>Menu <b>Settings</b> : <b>Mute</b> coupe le son (le choix est gardé d'un lancement à l'autre) ; <i>Volume du moteur</i> (100 % au départ) ; <a href="#theme">Thème</a> ;
 <b>Échappement</b>. Le son suit le régime en temps réel ; en vitesse de simulation « Max », il reste joué au régime du moment.
 Quand la simulation est en <b>pause</b> (ou en pas à pas), le son se coupe tout seul ; il revient à la reprise.</p>
-<p><b>Settings &gt; Échappement</b> : quatre lignes, réglées d'après des enregistrements de 328i E36 (gardé d'un lancement à l'autre) :</p>
+<p><b>Settings &gt; Échappement</b> : quatre lignes, choisies à l'écoute (le choix est gardé d'un lancement à l'autre) :</p>
 <ul>
-  <li><b>Origine</b> (silencieux BMW) : grave et feutré au ralenti, glouglou marqué, s'éclaircit en charge (le silencieux
-      laisse passer plus d'aigu quand le débit des gaz augmente) ;</li>
+  <li><b>Origine</b> (silencieux BMW) : sourd et rond au ralenti, grondement marqué entre 2000 et 4000 tr/min, s'éclaircit en charge ;</li>
   <li><b>Origine 328i à clapet</b> : la même ligne avec le <b>volet du silencieux arrière</b>. Volet fermé, les gaz
-      traversent tout le silencieux : le son est exactement celui de la ligne d'origine, au même volume ; volet ouvert, un conduit direct contourne la seconde chambre (son plus
-      fort et plus plein). C'est le <b>calculateur</b> qui le commande, par une sortie du satellite : fermé au ralenti et
+      traversent tout le silencieux : même volume que la ligne d'origine, avec un peu plus de grain ; volet ouvert, un conduit
+      direct contourne une partie du silencieux (son plus fort et plus rauque). C'est le <b>calculateur</b> qui le commande, par une sortie du satellite : fermé au ralenti et
       à bas régime, ouvert quand le papillon dépasse le seuil de la carte « Muffler Flap Solenoid » (vers 3000 tr/min à
       pleine ouverture, dès un quart de papillon à 3500 tr/min), ouvert aussi contact mis moteur arrêté et pendant les
       premières secondes après le démarrage. Le volet met environ 0,3 s à bouger. Son état est affiché dans l'onglet
       Moteur virtuel (« Volet d'échappement ») et dans Matériel &gt; Satellite. <b>Si le logiciel chargé n'a pas le volet
       codé</b> (octet de codage 8, bit 3 à 0), le calculateur ne le commande pas et il reste ouvert : cocher ce bit dans
       l'onglet Tables (Control Bits &gt; Byte 8) puis redémarrer le calculateur ;</li>
-  <li><b>X-pipe + silencieux race</b> (type Supersprint) : même ligne que le silencieux race, mais le X égalise les bouffées
-      des deux bancs (son plus régulier) et laisse passer plus d'aigu ;</li>
-  <li><b>Silencieux race</b> (type Eisenmann) : rond au ralenti, grave de caisse vers 60 Hz, différences entre cylindres
-      marquées, s'ouvre vite en montant en régime.</li>
+  <li><b>X-pipe + silencieux race</b> (type Supersprint) : le X mélange les bouffées des deux bancs, le son est plus régulier et plus chantant ;</li>
+  <li><b>Silencieux race</b> (type Eisenmann) : deux tubes séparés, grave plein, grondement des deux bancs, le plus rauque des quatre.</li>
 </ul>
 <p>À un coup d'accélérateur, le moteur virtuel peut rater un ou deux cycles (le carburant n'a pas encore rattrapé l'air) :
 on entend une bouffée plus faible, pas un trou.</p>
-<figure><img src="images/son_echappement.png" alt="Spectres des enregistrements et du simulateur, au ralenti et en montée en régime"></figure>
-<p>Sur la figure : la répartition de l'énergie par tiers d'octave (de 40 Hz à 5 kHz) des enregistrements (blanc) et
-du simulateur (bleu), au ralenti et en montée en régime. Les écarts restants viennent en partie des enregistrements :
-vidéos prises avec des micros et à des distances différentes, bruit ambiant, et ralenti différent. Le niveau sonore de
-chaque échappement n'est pas mesurable sur ces vidéos.</p>
+<figure><img src="images/son_echappement.png" alt="Empreinte de chaque ligne et répartition grave aigu, enregistrements et simulateur"></figure>
+<p>Sur la figure, en haut : l'empreinte de trois lignes, c'est-à-dire le son d'un seul cylindre et d'une seule bouffée. En bas : la
+répartition de l'énergie du grave à l'aigu, dans les enregistrements (blanc) et dans le simulateur (bleu), aux mêmes régimes. Dans
+l'aigu, les écarts sont voulus : le souffle de l'enregistrement est retiré sur l'origine, et les lignes sport ont un peu plus de grain
+que les vidéos, d'après l'écoute. Deux situations manquent dans les enregistrements : l'origine en pleine charge (déduite de la ligne
+race et de l'écart mesuré entre les deux lignes) et le ralenti du X-pipe (celui de la ligne race, corrigé). Le volume réel de chaque
+échappement n'est pas mesurable sur ces vidéos.</p>
 
 <h3 id="manette">Manette (menu Settings)</h3>
 <figure><img src="images/manette.png" alt="Settings > Manette"></figure>
@@ -1220,13 +1331,13 @@ port 41041 par défaut) et refuse les pages web d'autres sites. <b>Autoriser le 
 l'assistant ne peut plus que lire. Chaque action de pilotage est notée au <i>Journal</i>.</p>
 <ul>
   <li><b>Lecture</b> : <code>sim_status</code> (fichier chargé : nom, format, référence, indice logiciel, empreinte du
-      programme, flash modifiée ; définition et labels ; exécution), <code>engine_state</code> et <code>engine_panel</code>
+      programme, flash modifiée ; définition et labels ; exécution ; son : coupures et réserve de la carte son), <code>engine_state</code> et <code>engine_panel</code>
       (moteur virtuel, toutes les valeurs du panneau dont les défauts actifs), <code>cpu_state</code> (PC et fonction en
-      cours, registres), <code>pseudocode</code> (décompilation d'une fonction : pseudocode structuré avec niveau de confiance par ligne), <code>bus_activity</code> (adresses lues et écrites pendant un moment, avec l'instruction qui
+      cours, registres), <code>pseudocode</code> (pseudocode structuré d'une fonction, avec un niveau de confiance par ligne), <code>bus_activity</code> (adresses lues et écrites pendant un moment, avec l'instruction qui
       accède), <code>read_memory</code>, <code>list_tables</code> / <code>read_table</code> (valeurs, cellules lues, position
       exacte du firmware), <code>list_curve_channels</code> / <code>read_curves</code>, <code>disassemble</code>,
       <code>list_controls</code>, <code>dyno_status</code>, <code>read_gal</code>, <code>read_sensors</code>,
-      <code>list_breakpoints</code>, <code>ecutool_state</code> (état de MS41 ECU Tool : identification lue, données live, codes défaut, boutons disponibles), <code>kline_log</code> (trames vues sur la ligne K). <code>chip_state</code> (RAM, CAN et EEPROM vus par leurs broches : signaux, compteurs, interrupteurs ; réglages : <code>chip_setting</code>). <code>satellite_state</code> et <code>satellite_setting</code> (satellite : entrées, octets envoyés, défauts des 24 étages). <code>flash_state</code> (flash 28F200 : mode, registre d'état, opération en cours, broche WE#, signaux du dernier cycle de bus).</li>
+      <code>list_breakpoints</code>, <code>ecutool_state</code> (état de MS41 ECU Tool : identification lue, données live, codes défaut, boutons disponibles), <code>kline_log</code> (trames vues sur la ligne K). <code>chip_state</code> (RAM, CAN et EEPROM vus par leurs broches : signaux, compteurs, interrupteurs ; réglages : <code>chip_setting</code>). <code>satellite_state</code> et <code>satellite_setting</code> (satellite : entrées, octets envoyés, défauts des 24 étages). <code>engine_parts</code> (pièces montées et pièces possibles), <code>can_state</code> (trames du bus, script). <code>flash_state</code> (flash 28F200 : mode, registre d'état, opération en cours, broche WE#, signaux du dernier cycle de bus).</li>
   <li><b>Pilotage</b> : <code>set_control</code> (tous les curseurs, cases et boutons du panneau Moteur virtuel : papillon,
       températures, batterie…, <b>pannes simulées</b>, cliquetis provoqué, Démarrer, démarreur maintenu… ; l'interface
       suit), <code>engine_setting</code> (mode du moteur, octane, moteur simulé, démarrage automatique),
@@ -1237,7 +1348,7 @@ l'assistant ne peut plus que lire. Chaque action de pilotage est notée au <i>Jo
       vitesse), <code>dyno</code> (banc : régime tenu, balayage, tir, arrêt), <code>breakpoint</code>,
       <code>export_curves</code> (tout l'historique des courbes en CSV dans le dossier <code>logs</code>),
       <code>save_firmware</code> (binaire modifié enregistré à côté de l'original, nom d'origine + <code>_modifie</code>,
-      jamais d'écrasement), <code>ecutool_open</code> / <code>ecutool_click</code> (ouvre MS41 ECU Tool et appuie sur ses boutons ou onglets comme à la souris ; <code>file</code> donne le fichier à un bouton qui en demande un, ou le fichier / dossier où un bouton enregistre ; le sélecteur n'est jamais affiché) et <code>kline_send</code> (envoie une trame sur la ligne K et rend la réponse : statut, données, somme de contrôle) ; <code>flash_setting</code> (broche WE# connectée ou relevée, durées réelles ou instantanées).</li>
+      jamais d'écrasement), <code>ecutool_open</code> / <code>ecutool_click</code> (ouvre MS41 ECU Tool et appuie sur ses boutons ou onglets comme à la souris ; <code>file</code> donne le fichier à un bouton qui en demande un, ou le fichier / dossier où un bouton enregistre ; le sélecteur n'est jamais affiché) et <code>kline_send</code> (envoie une trame sur la ligne K et rend la réponse : statut, données, somme de contrôle) ; <code>flash_setting</code> (broche WE# connectée ou relevée, durées réelles ou instantanées) ; <code>set_engine_part</code> (monter une pièce) ; <code>can_send</code> et <code>can_script</code> (envoyer une trame, écrire, lancer ou arrêter le script de réponse).</li>
   <li><b>Compétence Claude</b> : <code>docs/claude/ms41-simulator/SKILL.md</code> explique à Claude comment se servir
       du simulateur (outils, démarrage, pannes, banc, précautions) ; à ajouter dans les compétences de Claude.</li>
   <li><b>Claude Code</b> : <code>claude mcp add --transport http ms41-simulator http://127.0.0.1:41041/mcp</code>
@@ -1305,7 +1416,7 @@ ouvrir la communication au ralenti (elle reste ensuite ouverte, jusqu'à 30 s sa
   <tr><td>Fenêtres</td><td>Un onglet par case dans sa propre fenêtre ; tout remettre dans la fenêtre principale ; oublier les positions.</td></tr>
   <tr><td>Settings</td><td>Mute (son du moteur coupé) ; volume du moteur ; échappement (origine, origine 328i à clapet, X-pipe + race, race) ; thème (sombre ou clair) ; <b>Surligné exploré</b> (teinte le code récemment exécuté, décoché par défaut) ; Manette… (pilotage du moteur virtuel à la manette).</td></tr>
   <tr><td>Mode Interface</td><td>Extra simple, simple, normal ou avancé : onglets et vues montrés (voir <a href="#modes">Modes d'interface</a>).</td></tr>
-  <tr><td>Aide</td><td>Ce guide (<kbd>F1</kbd>) ; Changelog (historique des versions, défilable) ; À propos.</td></tr>
+  <tr><td>Aide</td><td>Ce guide (<kbd>F1</kbd>) ; Changelog (historique des versions, défilable) ; Journal des erreurs (erreurs internes du programme, à joindre à un signalement de bug) ; À propos.</td></tr>
 </table>
 
 <h2 id="limites">Limites actuelles</h2>
@@ -1313,14 +1424,13 @@ ouvrir la communication au ralenti (elle reste ensuite ouverte, jusqu'à 30 s sa
   <li><b>Satellite</b> : simulé en boîte noire d'après ce que le firmware attend (son programme n'a pas été lu). Les diagnostics
       des 24 étages de sortie sont envoyés sans défaut.</li>
   <li><b>Entrée du contact</b> : le firmware ne détecte la coupure qu'à la chute de la tension mesurée sur AN5 ; le simulateur
-      fait tomber cette tension avec le contact (le câblage exact reste à confirmer sur la carte).</li>
+      fait tomber cette tension avec le contact (broche X1-49, +15, pont R54 / R52).</li>
   <li><b>Son</b> : synthèse réglée sur des enregistrements de 328i E36, à juger à l'oreille.</li>
-  <li><b>S52B32</b> : au banc virtuel, environ 93 % du couple et 84 % de la puissance constructeur. Le collecteur
-      d'admission du S52 n'est pas modélisé (celui du M52 est utilisé), ses arbres à cames et sa bielle sont des hypothèses,
-      et la cartographie chargée reste celle du calculateur lu (un M3 US a un MS41.2 avec sa propre calibration).</li>
-  <li><b>Couple et puissance maxi</b> : 93 à 99 % des valeurs constructeur pour B20, B25 et B28 (le remplissage est recalé sur les valeurs du B28 ; les B20 et B25 prennent la même forme de courbe, et leurs injecteurs 415 avec la cartographie du B28 donnent un mélange pauvre).</li>
-  <li><b>Papillon</b> : grand ouvert, le firmware lit environ 85 % avec le potentiomètre d'origine du simulateur
-      (0,66-4,35 V) ; l'échelle ou la course réelle du capteur restent à vérifier sur la voiture.</li>
+  <li><b>Couple et puissance maxi</b> au banc virtuel, chaque moteur avec la cartographie d'origine de son calculateur : M52B20 196 N·m et 105 kW (constructeur 190 et 110), M52B25 248 N·m et 124 kW (245 et 125), M52B28 282 N·m et 141 kW (280 et 142), S52B32 333 N·m et 171 kW (320 et 179).
+      Le remplissage de chaque moteur est calé une fois (facteur affiché dans sa fiche) ; la forme des courbes vient du calcul.</li>
+  <li><b>S52B32</b> : son collecteur d'admission n'est pas modélisé (celui du M52 est utilisé), ses arbres à cames et sa bielle sont des hypothèses.</li>
+  <li><b>Papillon</b> : grand ouvert, le firmware lit environ 85 % avec le potentiomètre mesuré (0,63 à 4,45 V) ; la course réelle
+      de l'axe reste à vérifier sur la voiture.</li>
   <li><b>Capteurs modèles</b> : le capteur de vilebrequin inductif (amplitude, seuil), la limite de cliquetis du moteur et le
       traitement interne du satellite ne sont pas mesurés sur une voiture.</li>
   <li><b>Indépendance vis-à-vis du logiciel</b> : le matériel simulé (moteur, capteurs, satellite, EWS) ne lit rien dans la RAM ni dans la
